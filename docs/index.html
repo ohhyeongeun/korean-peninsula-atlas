@@ -4,15 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>한반도 국가정보 아틀라스</title>
+<meta name="claude:search" content="남북한 국가 단위 공개 통계를 출처와 기준 연도와 함께 나란히 비교하는 페이지. 인구, 국민소득, 무역, 국토 면적, 국방 집계 지표를 분류와 검색어로 골라 막대로 비교하고 CSV로 가져갈 수 있다. 북한 통계 비교표, 남북 비교 대시보드.">
 <style>
   :root {
     --bg: #f6f7f9; --panel: #ffffff; --ink: #16202b; --muted: #5b6876; --line: #dde3ea;
     --south: #2f6fd1; --north: #c2452d; --accent: #0f766e; --warn: #9a6700; --chip: #eef2f6;
   }
   @media (prefers-color-scheme: dark) {
-    :root { --bg: #0f1419; --panel: #161d24; --ink: #e6edf3; --muted: #9aa7b4; --line: #26313c;
+    :root:not([data-theme="light"]) { --bg: #0f1419; --panel: #161d24; --ink: #e6edf3; --muted: #9aa7b4; --line: #26313c;
       --south: #6aa1ff; --north: #ff8a70; --accent: #4fd1c5; --warn: #e3b341; --chip: #1f2a35; }
   }
+  :root[data-theme="dark"] { --bg: #0f1419; --panel: #161d24; --ink: #e6edf3; --muted: #9aa7b4; --line: #26313c;
+    --south: #6aa1ff; --north: #ff8a70; --accent: #4fd1c5; --warn: #e3b341; --chip: #1f2a35; }
   * { box-sizing: border-box; }
   body { margin: 0; font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
     background: var(--bg); color: var(--ink); line-height: 1.5; }
@@ -69,6 +72,8 @@
     <input id="q" type="search" placeholder="지표 검색 (예: 인구, 무역, 잠수함)" aria-label="지표 검색">
     <label class="toggle"><input id="all" type="checkbox"> 지난 연도 값도 보기</label>
     <button class="dl" id="csv" type="button">CSV 내려받기</button>
+    <button class="dl" id="csvcopy" type="button">CSV 복사</button>
+    <span id="copymsg" class="note" role="status"></span>
   </div>
   <div class="legend"><span class="s">남한</span><span class="n">북한</span></div>
   <div id="grid" class="grid" aria-live="polite"></div>
@@ -482,6 +487,14 @@
     const blob = new Blob(['\ufeff' + A.toCSV(D.indicators.records, D.sources)], { type: 'text/csv;charset=utf-8' });
     const a = el('a', { href: URL.createObjectURL(blob), download: 'korean-peninsula-atlas.csv' });
     document.body.appendChild(a); a.click(); a.remove();
+  });
+
+  document.getElementById('csvcopy').addEventListener('click', () => {
+    const msg = document.getElementById('copymsg');
+    const text = A.toCSV(D.indicators.records, D.sources);
+    Promise.resolve().then(() => navigator.clipboard.writeText(text))
+      .then(() => { msg.textContent = '복사했어요'; })
+      .catch(() => { msg.textContent = '이 화면에서는 복사가 막혀 있어요'; });
   });
 
   renderChips(); render(); renderSources(); renderWorldBank();
