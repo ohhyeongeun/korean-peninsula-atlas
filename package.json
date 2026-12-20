@@ -4,7 +4,6 @@
   "private": true,
   "description": "남북한 국가 단위 공개 통계를 출처·기준 시점과 함께 비교하는 오픈소스 OSINT 도구",
   "license": "MIT",
-  "type": "module",
   "engines": { "node": ">=20" },
   "scripts": {
     "test": "node --test test/*.test.mjs",

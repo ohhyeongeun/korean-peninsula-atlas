@@ -187,7 +187,7 @@
     const c = criteria || {};
     const q = (c.query || '').trim().toLowerCase();
     return records.filter((r) => {
-      if (c.category && c.category !== '전체' && r.category !== c.category) return false;
+      if (c.category && c.category !== '전체' && !r.category.startsWith(c.category)) return false;
       if (c.year && r.year !== c.year) return false;
       if (c.bothSides && !(r.south && r.north)) return false;
       if (q) {

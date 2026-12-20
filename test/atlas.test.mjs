@@ -114,6 +114,7 @@ test('latestByIndicator 는 지표마다 가장 최근 연도 하나만 남긴�
 test('filterRecords: 분류·검색어·양쪽 값 조건', () => {
   const mil = A.filterRecords(indicators.records, { category: '국방(집계)' });
   assert.ok(mil.length >= 5 && mil.every((r) => r.category === '국방(집계)'));
+  assert.equal(A.filterRecords(indicators.records, { category: '국방' }).length, mil.length, '분류 앞부분만 써도 찾는다');
   assert.ok(A.filterRecords(indicators.records, { query: '잠수' }).every((r) => r.label.includes('잠수')));
   assert.ok(A.filterRecords(indicators.records, { bothSides: true }).every((r) => r.south && r.north));
   assert.equal(A.filterRecords(indicators.records, { category: '전체' }).length, indicators.records.length);
