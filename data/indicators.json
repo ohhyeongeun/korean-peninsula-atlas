@@ -8,8 +8,15 @@
       "label": "인구",
       "unit": "만 명",
       "year": 2024,
-      "south": { "value": 5175, "source": "nds-nk-indicators-2025" },
-      "north": { "value": 2587, "source": "nds-nk-indicators-2025", "estimate": true }
+      "south": {
+        "value": 5175.1,
+        "source": "nds-nk-indicators-2025"
+      },
+      "north": {
+        "value": 2586.6,
+        "source": "nds-nk-indicators-2025",
+        "estimate": true
+      }
     },
     {
       "id": "fertility-2024",
@@ -18,8 +25,15 @@
       "label": "합계출산율",
       "unit": "명",
       "year": 2024,
-      "south": { "value": 0.75, "source": "nds-nk-indicators-2025" },
-      "north": { "value": 1.6, "source": "nds-nk-indicators-2025", "estimate": true }
+      "south": {
+        "value": 0.75,
+        "source": "nds-nk-indicators-2025"
+      },
+      "north": {
+        "value": 1.6,
+        "source": "nds-nk-indicators-2025",
+        "estimate": true
+      }
     },
     {
       "id": "life-expectancy-male-2024",
@@ -28,8 +42,15 @@
       "label": "기대수명(남자)",
       "unit": "세",
       "year": 2024,
-      "south": { "value": 81.4, "source": "nds-nk-indicators-2025" },
-      "north": { "value": 72.5, "source": "nds-nk-indicators-2025", "estimate": true }
+      "south": {
+        "value": 81.4,
+        "source": "nds-nk-indicators-2025"
+      },
+      "north": {
+        "value": 72.5,
+        "source": "nds-nk-indicators-2025",
+        "estimate": true
+      }
     },
     {
       "id": "life-expectancy-female-2024",
@@ -38,8 +59,15 @@
       "label": "기대수명(여자)",
       "unit": "세",
       "year": 2024,
-      "south": { "value": 87.1, "source": "nds-nk-indicators-2025" },
-      "north": { "value": 78.8, "source": "nds-nk-indicators-2025", "estimate": true }
+      "south": {
+        "value": 87.1,
+        "source": "nds-nk-indicators-2025"
+      },
+      "north": {
+        "value": 78.8,
+        "source": "nds-nk-indicators-2025",
+        "estimate": true
+      }
     },
     {
       "id": "gni-nominal-2024",
@@ -48,8 +76,15 @@
       "label": "명목 국민총소득(GNI)",
       "unit": "조 원",
       "year": 2024,
-      "south": { "value": 2593.8, "source": "nds-nk-indicators-2025" },
-      "north": { "value": 44.4, "source": "nds-nk-indicators-2025", "estimate": true }
+      "south": {
+        "value": 2593.8,
+        "source": "nds-nk-indicators-2025"
+      },
+      "north": {
+        "value": 44.4,
+        "source": "nds-nk-indicators-2025",
+        "estimate": true
+      }
     },
     {
       "id": "gni-nominal-2025",
@@ -58,8 +93,15 @@
       "label": "명목 국민총소득(GNI)",
       "unit": "조 원",
       "year": 2025,
-      "south": { "value": 2717.1, "source": "bok-nk-growth-2025" },
-      "north": { "value": 48.5, "source": "bok-nk-growth-2025", "estimate": true }
+      "south": {
+        "value": 2717.1,
+        "source": "bok-nk-growth-2025"
+      },
+      "north": {
+        "value": 48.5,
+        "source": "bok-nk-growth-2025",
+        "estimate": true
+      }
     },
     {
       "id": "gni-per-capita-2024",
@@ -68,8 +110,15 @@
       "label": "1인당 국민총소득",
       "unit": "만 원",
       "year": 2024,
-      "south": { "value": 5012, "source": "nds-nk-indicators-2025" },
-      "north": { "value": 171.9, "source": "nds-nk-indicators-2025", "estimate": true }
+      "south": {
+        "value": 5012,
+        "source": "nds-nk-indicators-2025"
+      },
+      "north": {
+        "value": 171.9,
+        "source": "nds-nk-indicators-2025",
+        "estimate": true
+      }
     },
     {
       "id": "gni-per-capita-2025",
@@ -78,8 +127,15 @@
       "label": "1인당 국민총소득",
       "unit": "만 원",
       "year": 2025,
-      "south": { "value": 5257, "source": "bok-nk-growth-2025" },
-      "north": { "value": 187.3, "source": "bok-nk-growth-2025", "estimate": true }
+      "south": {
+        "value": 5257,
+        "source": "bok-nk-growth-2025"
+      },
+      "north": {
+        "value": 187.3,
+        "source": "bok-nk-growth-2025",
+        "estimate": true
+      }
     },
     {
       "id": "real-gdp-growth-2024",
@@ -88,8 +144,15 @@
       "label": "실질 GDP 성장률",
       "unit": "%",
       "year": 2024,
-      "south": { "value": 2.0, "source": "nds-nk-indicators-2025" },
-      "north": { "value": 3.7, "source": "nds-nk-indicators-2025", "estimate": true },
+      "south": {
+        "value": 2,
+        "source": "nds-nk-indicators-2025"
+      },
+      "north": {
+        "value": 3.7,
+        "source": "nds-nk-indicators-2025",
+        "estimate": true
+      },
       "notes": "성장률은 배율보다 차이(%p)로 읽는다."
     },
     {
@@ -100,7 +163,11 @@
       "unit": "%",
       "year": 2025,
       "south": null,
-      "north": { "value": 3.5, "source": "bok-nk-growth-2025", "estimate": true },
+      "north": {
+        "value": 3.5,
+        "source": "bok-nk-growth-2025",
+        "estimate": true
+      },
       "notes": "남한 2025년 확정치는 아직 넣지 않았다. 한국은행 국민계정 발표로 채워 주세요."
     },
     {
@@ -111,7 +178,11 @@
       "unit": "%",
       "year": 2025,
       "south": null,
-      "north": { "value": 30.1, "source": "bok-nk-growth-2025", "estimate": true }
+      "north": {
+        "value": 30.1,
+        "source": "bok-nk-growth-2025",
+        "estimate": true
+      }
     },
     {
       "id": "nk-industry-share-agriculture-2025",
@@ -121,7 +192,11 @@
       "unit": "%",
       "year": 2025,
       "south": null,
-      "north": { "value": 21.2, "source": "bok-nk-growth-2025", "estimate": true }
+      "north": {
+        "value": 21.2,
+        "source": "bok-nk-growth-2025",
+        "estimate": true
+      }
     },
     {
       "id": "nk-industry-share-services-2025",
@@ -131,7 +206,11 @@
       "unit": "%",
       "year": 2025,
       "south": null,
-      "north": { "value": 29.6, "source": "bok-nk-growth-2025", "estimate": true }
+      "north": {
+        "value": 29.6,
+        "source": "bok-nk-growth-2025",
+        "estimate": true
+      }
     },
     {
       "id": "trade-total-2024",
@@ -140,8 +219,15 @@
       "label": "대외무역 총액",
       "unit": "억 달러",
       "year": 2024,
-      "south": { "value": 13154, "source": "nds-nk-indicators-2025" },
-      "north": { "value": 27, "source": "nds-nk-indicators-2025", "estimate": true },
+      "south": {
+        "value": 13154,
+        "source": "nds-nk-indicators-2025"
+      },
+      "north": {
+        "value": 27,
+        "source": "nds-nk-indicators-2025",
+        "estimate": true
+      },
       "notes": "북한 무역은 남북교역을 뺀 값이다."
     },
     {
@@ -152,7 +238,11 @@
       "unit": "억 달러",
       "year": 2025,
       "south": null,
-      "north": { "value": 31.3, "source": "bok-nk-growth-2025", "estimate": true },
+      "north": {
+        "value": 31.3,
+        "source": "bok-nk-growth-2025",
+        "estimate": true
+      },
       "notes": "수출 4.7억 달러, 수입 26.6억 달러."
     },
     {
@@ -162,8 +252,16 @@
       "label": "국토 면적",
       "unit": "㎢",
       "year": 2025,
-      "south": { "value": 100472.4, "source": "molit-cadastral-2026", "year": 2025 },
-      "north": { "value": 120538, "source": "undata-prk-profile", "year": 2022 },
+      "south": {
+        "value": 100472.4,
+        "source": "molit-cadastral-2026",
+        "year": 2025
+      },
+      "north": {
+        "value": 120538,
+        "source": "undata-prk-profile",
+        "year": 2022
+      },
       "notes": "남한은 지적공부 등록 면적, 북한은 UN 통계의 표면적이라 정의가 다르다. 양쪽 기준 연도도 다르다(남 2025, 북 2022)."
     },
     {
@@ -174,7 +272,11 @@
       "unit": "%",
       "year": 2021,
       "south": null,
-      "north": { "value": 49.9, "source": "undata-prk-profile", "estimate": true }
+      "north": {
+        "value": 49.9,
+        "source": "undata-prk-profile",
+        "estimate": true
+      }
     },
     {
       "id": "military-personnel-2022",
@@ -183,8 +285,15 @@
       "label": "상비 병력",
       "unit": "만 명",
       "year": 2022,
-      "south": { "value": 50, "source": "mnd-whitepaper-2022" },
-      "north": { "value": 128, "source": "mnd-whitepaper-2022", "estimate": true },
+      "south": {
+        "value": 50,
+        "source": "mnd-whitepaper-2022"
+      },
+      "north": {
+        "value": 128,
+        "source": "mnd-whitepaper-2022",
+        "estimate": true
+      },
       "notes": "국방백서의 어림값(약)."
     },
     {
@@ -194,8 +303,15 @@
       "label": "야포",
       "unit": "문",
       "year": 2022,
-      "south": { "value": 5600, "source": "mnd-whitepaper-2022" },
-      "north": { "value": 8800, "source": "mnd-whitepaper-2022", "estimate": true }
+      "south": {
+        "value": 5600,
+        "source": "mnd-whitepaper-2022"
+      },
+      "north": {
+        "value": 8800,
+        "source": "mnd-whitepaper-2022",
+        "estimate": true
+      }
     },
     {
       "id": "mlrs-2022",
@@ -204,8 +320,15 @@
       "label": "다련장·방사포",
       "unit": "문",
       "year": 2022,
-      "south": { "value": 310, "source": "mnd-whitepaper-2022" },
-      "north": { "value": 5500, "source": "mnd-whitepaper-2022", "estimate": true }
+      "south": {
+        "value": 310,
+        "source": "mnd-whitepaper-2022"
+      },
+      "north": {
+        "value": 5500,
+        "source": "mnd-whitepaper-2022",
+        "estimate": true
+      }
     },
     {
       "id": "combat-vessels-2022",
@@ -214,8 +337,15 @@
       "label": "전투함정",
       "unit": "척",
       "year": 2022,
-      "south": { "value": 90, "source": "mnd-whitepaper-2022" },
-      "north": { "value": 420, "source": "mnd-whitepaper-2022", "estimate": true }
+      "south": {
+        "value": 90,
+        "source": "mnd-whitepaper-2022"
+      },
+      "north": {
+        "value": 420,
+        "source": "mnd-whitepaper-2022",
+        "estimate": true
+      }
     },
     {
       "id": "submarines-2022",
@@ -224,8 +354,15 @@
       "label": "잠수함정",
       "unit": "척",
       "year": 2022,
-      "south": { "value": 10, "source": "mnd-whitepaper-2022" },
-      "north": { "value": 70, "source": "mnd-whitepaper-2022", "estimate": true }
+      "south": {
+        "value": 10,
+        "source": "mnd-whitepaper-2022"
+      },
+      "north": {
+        "value": 70,
+        "source": "mnd-whitepaper-2022",
+        "estimate": true
+      }
     },
     {
       "id": "combat-aircraft-2022",
@@ -234,9 +371,307 @@
       "label": "전투임무기",
       "unit": "대",
       "year": 2022,
-      "south": { "value": 410, "source": "mnd-whitepaper-2022" },
-      "north": { "value": 810, "source": "mnd-whitepaper-2022", "estimate": true },
+      "south": {
+        "value": 410,
+        "source": "mnd-whitepaper-2022"
+      },
+      "north": {
+        "value": 810,
+        "source": "mnd-whitepaper-2022",
+        "estimate": true
+      },
       "notes": "숫자는 양만 비교한다. 성능 차이는 반영하지 않는다."
+    },
+    {
+      "id": "exports-2024",
+      "indicator": "exports",
+      "category": "대외무역",
+      "label": "수출액",
+      "unit": "억 달러",
+      "year": 2024,
+      "south": {
+        "value": 6836,
+        "source": "nds-nk-indicators-2025"
+      },
+      "north": {
+        "value": 3.6,
+        "source": "nds-nk-indicators-2025",
+        "estimate": true
+      }
+    },
+    {
+      "id": "imports-2024",
+      "indicator": "imports",
+      "category": "대외무역",
+      "label": "수입액",
+      "unit": "억 달러",
+      "year": 2024,
+      "south": {
+        "value": 6318,
+        "source": "nds-nk-indicators-2025"
+      },
+      "north": {
+        "value": 23.4,
+        "source": "nds-nk-indicators-2025",
+        "estimate": true
+      },
+      "notes": "북한 수출입은 KOTRA, 남한은 한국무역협회 집계다. 북한은 남북교역을 뺀 값이다."
+    },
+    {
+      "id": "power-capacity-2024",
+      "indicator": "power-capacity",
+      "category": "에너지·자원",
+      "label": "발전설비 용량",
+      "unit": "MW",
+      "year": 2024,
+      "south": {
+        "value": 153071,
+        "source": "nds-nk-indicators-2025"
+      },
+      "north": {
+        "value": 8350,
+        "source": "nds-nk-indicators-2025",
+        "estimate": true
+      },
+      "notes": "북한 8,350MW 중 수력 4,970MW, 화력 3,380MW."
+    },
+    {
+      "id": "power-generation-2024",
+      "indicator": "power-generation",
+      "category": "에너지·자원",
+      "label": "발전량",
+      "unit": "억 kWh",
+      "year": 2024,
+      "south": {
+        "value": 5956,
+        "source": "nds-nk-indicators-2025"
+      },
+      "north": {
+        "value": 253,
+        "source": "nds-nk-indicators-2025",
+        "estimate": true
+      },
+      "notes": "북한 253억 kWh 중 수력 156억, 화력 97억 kWh."
+    },
+    {
+      "id": "coal-production-2024",
+      "indicator": "coal-production",
+      "category": "에너지·자원",
+      "label": "석탄 생산량",
+      "unit": "천 톤",
+      "year": 2024,
+      "south": {
+        "value": 543,
+        "source": "nds-nk-indicators-2025"
+      },
+      "north": {
+        "value": 18700,
+        "source": "nds-nk-indicators-2025",
+        "estimate": true
+      }
+    },
+    {
+      "id": "iron-ore-production-2024",
+      "indicator": "iron-ore-production",
+      "category": "에너지·자원",
+      "label": "철광석 생산량",
+      "unit": "천 톤",
+      "year": 2024,
+      "south": {
+        "value": 387,
+        "source": "nds-nk-indicators-2025"
+      },
+      "north": {
+        "value": 2842,
+        "source": "nds-nk-indicators-2025",
+        "estimate": true
+      }
+    },
+    {
+      "id": "crude-steel-production-2024",
+      "indicator": "crude-steel-production",
+      "category": "에너지·자원",
+      "label": "조강 생산량",
+      "unit": "천 톤",
+      "year": 2024,
+      "south": {
+        "value": 63648,
+        "source": "nds-nk-indicators-2025"
+      },
+      "north": {
+        "value": 509,
+        "source": "nds-nk-indicators-2025",
+        "estimate": true
+      }
+    },
+    {
+      "id": "cement-production-2024",
+      "indicator": "cement-production",
+      "category": "에너지·자원",
+      "label": "시멘트 생산량",
+      "unit": "만 톤",
+      "year": 2024,
+      "south": {
+        "value": 4419,
+        "source": "nds-nk-indicators-2025"
+      },
+      "north": {
+        "value": 720,
+        "source": "nds-nk-indicators-2025",
+        "estimate": true
+      }
+    },
+    {
+      "id": "nk-coal-reserves",
+      "indicator": "coal-reserves",
+      "category": "에너지·자원",
+      "label": "석탄 매장량(북한 발표)",
+      "unit": "억 톤",
+      "year": 2002,
+      "south": null,
+      "north": {
+        "value": 205,
+        "source": "kosis-nk-coal-reserves",
+        "estimate": true
+      },
+      "notes": "북한 스스로 밝힌 값으로 검증되지 않았고 오래된 수치다. 무연탄 45억 톤, 갈탄 160억 톤."
+    },
+    {
+      "id": "railway-length-2024",
+      "indicator": "railway-length",
+      "category": "물류·교통",
+      "label": "철도 총연장",
+      "unit": "km",
+      "year": 2024,
+      "south": {
+        "value": 4333,
+        "source": "nds-nk-indicators-2025"
+      },
+      "north": {
+        "value": 5329,
+        "source": "nds-nk-indicators-2025",
+        "estimate": true
+      }
+    },
+    {
+      "id": "port-capacity-2024",
+      "indicator": "port-capacity",
+      "category": "물류·교통",
+      "label": "항만 하역능력",
+      "unit": "만 톤",
+      "year": 2024,
+      "south": {
+        "value": 141644,
+        "source": "nds-nk-indicators-2025"
+      },
+      "north": {
+        "value": 4361,
+        "source": "nds-nk-indicators-2025",
+        "estimate": true
+      }
+    },
+    {
+      "id": "ship-tonnage-2024",
+      "indicator": "ship-tonnage",
+      "category": "물류·교통",
+      "label": "선박 보유 톤수",
+      "unit": "만 G/T",
+      "year": 2024,
+      "south": {
+        "value": 6455,
+        "source": "nds-nk-indicators-2025"
+      },
+      "north": {
+        "value": 125,
+        "source": "nds-nk-indicators-2025",
+        "estimate": true
+      }
+    },
+    {
+      "id": "mobile-subscriptions-2022",
+      "indicator": "mobile-subscriptions",
+      "category": "통신",
+      "label": "이동전화 가입(100명당)",
+      "unit": "건",
+      "year": 2022,
+      "south": {
+        "value": 148.7,
+        "source": "wdi-mobile-subscriptions"
+      },
+      "north": {
+        "value": 24.1,
+        "source": "wdi-mobile-subscriptions",
+        "estimate": true
+      },
+      "notes": "한 사람이 여러 회선을 쓰면 100을 넘는다. 북한 값은 ITU 추정을 옮긴 것이다."
+    },
+    {
+      "id": "space-payloads-on-orbit",
+      "indicator": "space-payloads-on-orbit",
+      "category": "우주",
+      "label": "궤도 위 위성(탑재체) 수",
+      "unit": "기",
+      "year": 2026,
+      "south": {
+        "value": 85,
+        "source": "celestrak-satcat-boxscore"
+      },
+      "north": {
+        "value": 1,
+        "source": "celestrak-satcat-boxscore"
+      },
+      "notes": "2026년 12월 19일 기준. 소유국이 남한(SKOR)·북한(NKOR)으로 등록된 탑재체 중 아직 궤도에 있는 것. 작동 여부와는 다르다. 지금까지 쏜 탑재체는 남 96기, 북 3기."
+    },
+    {
+      "id": "space-objects-on-orbit",
+      "indicator": "space-objects-on-orbit",
+      "category": "우주",
+      "label": "궤도 위 물체 수(위성+잔해+로켓 동체)",
+      "unit": "개",
+      "year": 2026,
+      "south": {
+        "value": 90,
+        "source": "celestrak-satcat-boxscore"
+      },
+      "north": {
+        "value": 2,
+        "source": "celestrak-satcat-boxscore"
+      },
+      "notes": "2026년 12월 19일 기준. 위성 말고 잔해·로켓 동체를 합친 수. 지금까지 등록된 전체는 남 102개, 북 8개."
+    },
+    {
+      "id": "diplomatic-ties-2024",
+      "indicator": "diplomatic-ties",
+      "category": "외교·국제",
+      "label": "수교국 수",
+      "unit": "개국",
+      "year": 2024,
+      "south": {
+        "value": 193,
+        "source": "nds-nk-indicators-2025"
+      },
+      "north": {
+        "value": 159,
+        "source": "nds-nk-indicators-2025"
+      },
+      "notes": "2024년 12월 기준."
+    },
+    {
+      "id": "intl-org-membership-2025",
+      "indicator": "intl-org-membership",
+      "category": "외교·국제",
+      "label": "국제기구 가입 수",
+      "unit": "개",
+      "year": 2025,
+      "south": {
+        "value": 130,
+        "source": "nds-nk-indicators-2025"
+      },
+      "north": {
+        "value": 32,
+        "source": "nds-nk-indicators-2025"
+      },
+      "notes": "2025년 7월 기준."
     }
   ]
 }

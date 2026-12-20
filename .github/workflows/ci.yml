@@ -23,3 +23,15 @@ jobs:
         run: node build.mjs --check
       - name: 자동 시험
         run: node --test test/*.test.mjs
+
+  map-layers:
+    # 위성 영상 layer id 가 GIBS 에 실제로 있는지 본다. GIBS 쪽 장애로 PR 이 막히지 않게 실패해도 통과로 둔다.
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: GIBS layer 확인
+        run: node scripts/check-map-layers.mjs

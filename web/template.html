@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>한반도 국가정보 아틀라스</title>
-<meta name="claude:search" content="남북한 국가 단위 공개 통계를 출처와 기준 연도와 함께 나란히 비교하는 페이지. 인구, 국민소득, 무역, 국토 면적, 국방 집계 지표를 분류와 검색어로 골라 막대로 비교하고 CSV로 가져갈 수 있다. 북한 통계 비교표, 남북 비교 대시보드.">
+<meta name="claude:search" content="남북한 국가 단위 공개 통계를 출처와 기준 연도와 함께 나란히 비교하고 NASA 위성 영상으로 한반도를 보는 페이지. 인구, 국민소득, 수출입, 에너지·자원, 물류, 통신, 궤도 위 위성 수, 외교, 국방 집계 지표를 막대로 비교하고 CSV로 가져갈 수 있다. 북한 통계 비교표, 남북 비교 대시보드, 한반도 위성지도.">
 <style>
   :root {
     --bg: #f6f7f9; --panel: #ffffff; --ink: #16202b; --muted: #5b6876; --line: #dde3ea;
@@ -57,19 +57,35 @@
   .scope { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; font-size: .9rem; }
   .empty { color: var(--muted); padding: 20px 0; }
   button.dl { border: 1px solid var(--accent); color: var(--accent); background: transparent; border-radius: 8px; padding: 6px 12px; font: inherit; cursor: pointer; }
+  nav.jump { display: flex; gap: 14px; font-size: .9rem; margin-top: 10px; }
+  nav.jump a { color: var(--accent); }
+  .map { position: relative; height: min(68vh, 560px); background: #0b1620; border: 1px solid var(--line); border-radius: 12px;
+    overflow: hidden; touch-action: none; cursor: grab; outline-offset: 2px; }
+  .map.drag { cursor: grabbing; }
+  .map img { position: absolute; inset: 0; width: 100%; height: 100%; user-select: none; -webkit-user-drag: none;
+    transform-origin: 50% 50%; pointer-events: none; }
+  .map-msg { position: absolute; inset: auto 12px 12px 12px; background: rgba(10, 16, 24, .86); color: #e6edf3; border-radius: 8px;
+    padding: 10px 12px; font-size: .88rem; }
+  .map-msg a { color: #8cc8ff; }
+  .map-load { position: absolute; top: 10px; right: 12px; background: rgba(10, 16, 24, .7); color: #e6edf3; border-radius: 6px;
+    padding: 2px 8px; font-size: .8rem; }
+  select, input[type="date"] { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: inherit; }
+  button.zoom { width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: inherit; font-size: 1.1rem; cursor: pointer; }
 </style>
 </head>
 <body>
 <header>
   <h1>한반도 국가정보 아틀라스</h1>
-  <p class="lede">남북한 국가 단위 공개 통계를 출처와 기준 연도를 붙여 나란히 봅니다. 북한 수치는 대부분 추정치예요.</p>
+  <p class="lede">남북한 국가 단위 공개 통계를 출처와 기준 연도를 붙여 나란히 보고, NASA 공개 위성 영상으로 한반도를 봅니다. 북한 수치는 대부분 추정치예요.</p>
+  <nav class="jump"><a href="#stats">지표 비교</a><a href="#map-section">위성지도</a><a href="#sources-section">출처</a></nav>
 </header>
 <main>
+  <div id="stats"></div>
   <div class="toolbar" role="group" aria-label="분류">
     <div id="chips" style="display:flex;flex-wrap:wrap;gap:6px"></div>
   </div>
   <div class="toolbar">
-    <input id="q" type="search" placeholder="지표 검색 (예: 인구, 무역, 잠수함)" aria-label="지표 검색">
+    <input id="q" type="search" placeholder="지표 검색 (예: 수출, 발전량, 위성, 철도)" aria-label="지표 검색">
     <label class="toggle"><input id="all" type="checkbox"> 지난 연도 값도 보기</label>
     <button class="dl" id="csv" type="button">CSV 내려받기</button>
     <button class="dl" id="csvcopy" type="button">CSV 복사</button>
@@ -78,13 +94,31 @@
   <div class="legend"><span class="s">남한</span><span class="n">북한</span></div>
   <div id="grid" class="grid" aria-live="polite"></div>
 
+  <section id="map-section">
+    <h2>한반도 위성지도</h2>
+    <div class="toolbar">
+      <select id="map-layer" aria-label="영상 종류"></select>
+      <input id="map-date" type="date" aria-label="영상 날짜">
+      <button class="zoom" id="map-in" type="button" aria-label="확대">+</button>
+      <button class="zoom" id="map-out" type="button" aria-label="축소">−</button>
+      <div id="map-views" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+    </div>
+    <div id="map" class="map" tabindex="0" role="img" aria-label="한반도 위성 영상. 끌어서 옮기고, 휠·+/− 버튼·키보드 화살표와 +/− 키로 움직입니다.">
+      <img id="map-img" alt="">
+      <div id="map-load" class="map-load" hidden>불러오는 중</div>
+      <div id="map-msg" class="map-msg" hidden></div>
+    </div>
+    <p class="note" id="map-attr"></p>
+    <p class="note">날짜별 영상은 그날 구름이 그대로 보이고, 위성이 지나가지 않은 띠는 비어 있을 수 있어요. 흐리면 날짜를 바꾸거나 '구름 없는 합성 영상'을 골라 보세요. 영상만 보여 주고, 시설·부대·사람 표시는 넣지 않습니다.</p>
+  </section>
+
   <section id="wb-section" hidden>
     <h2>World Bank 자동 수집 지표</h2>
     <p class="note" id="wb-note"></p>
     <table><thead><tr><th>지표</th><th>남한</th><th>북한</th><th>비교</th></tr></thead><tbody id="wb"></tbody></table>
   </section>
 
-  <section>
+  <section id="sources-section">
     <h2>출처</h2>
     <table><thead><tr><th>자료</th><th>발표</th><th>확인 상태</th></tr></thead><tbody id="sources"></tbody></table>
   </section>
@@ -93,6 +127,7 @@
     <h2>다루는 범위</h2>
     <div class="scope">
       국가 단위로 집계된 공개 통계만 싣습니다. 특정 개인, 특정 시설·부대의 위치나 좌표는 싣지 않고, 데이터 검증에서 그런 필드를 막습니다.
+      위성지도는 NASA가 누구나 쓰도록 공개한 영상을 그대로 보여 주기만 하고, 그 위에 표식을 얹지 않습니다. 우주 항목도 나라별 개수만 싣고 개별 위성 목록은 싣지 않습니다.
       성장률처럼 %로 나온 지표는 배율 대신 차이(%p)로 비교합니다. 남북 정의나 기준 연도가 다르면 카드에 적어 둡니다.
     </div>
   </section>
@@ -232,7 +267,107 @@
       .catch(() => { msg.textContent = '이 화면에서는 복사가 막혀 있어요'; });
   });
 
-  renderChips(); render(); renderSources(); renderWorldBank();
+  // ---- 위성지도 (NASA GIBS WMS) ----
+  function setupMap() {
+    const M = D.map;
+    if (!M) { document.getElementById('map-section').hidden = true; return; }
+    const box = document.getElementById('map');
+    const img = document.getElementById('map-img');
+    const msg = document.getElementById('map-msg');
+    const loading = document.getElementById('map-load');
+    const layerSel = document.getElementById('map-layer');
+    const dateIn = document.getElementById('map-date');
+    const yesterday = new Date(Date.now() - 36 * 3600 * 1000).toISOString().slice(0, 10);
+    const st = { layer: M.layers[0], view: Object.assign({}, M.views[0]), date: yesterday, dx: 0, dy: 0, k: 1, timer: 0 };
+
+    document.getElementById('map-attr').textContent = '영상: NASA GIBS. ' + M.attribution;
+    document.getElementById('map-attr').appendChild(document.createTextNode(' '));
+    document.getElementById('map-attr').appendChild(safeLink(M.termsUrl, '이용 안내'));
+
+    M.layers.forEach((l, i) => layerSel.appendChild(el('option', { value: String(i), text: l.title })));
+    dateIn.value = st.date; dateIn.max = yesterday; dateIn.min = '2000-02-24';
+    const viewsBox = document.getElementById('map-views');
+    M.views.forEach((v) => {
+      const b = el('button', { class: 'chip', type: 'button', text: v.title });
+      b.addEventListener('click', () => { st.view = Object.assign({}, v); load(); });
+      viewsBox.appendChild(b);
+    });
+
+    function size() {
+      const w = Math.max(320, box.clientWidth || 960), h = Math.max(240, box.clientHeight || 560);
+      const dpr = Math.min(2, (typeof window.devicePixelRatio === 'number' && window.devicePixelRatio) || 1);
+      const scale = Math.min(dpr, 2400 / w);
+      return { w, h, pw: Math.round(w * scale), ph: Math.round(h * scale) };
+    }
+    function paint() { img.style.transform = 'translate(' + st.dx + 'px,' + st.dy + 'px) scale(' + st.k + ')'; }
+    function showMsg(nodes) { msg.textContent = ''; nodes.forEach((n) => msg.appendChild(n)); msg.hidden = false; }
+
+    function load() {
+      dateIn.hidden = !st.layer.daily;
+      const z = size();
+      const bbox = A.mapBbox(st.view, z.w, z.h);
+      st.view.lat = (bbox.south + bbox.north) / 2;
+      const url = A.gibsUrl(M.endpoint, st.layer, bbox, z.pw, z.ph, st.date);
+      if (img.getAttribute('src') === url) { st.dx = st.dy = 0; st.k = 1; paint(); return; }
+      loading.hidden = false;
+      img.setAttribute('src', url);
+      img.setAttribute('alt', st.layer.title + ' 영상, 경도 ' + bbox.west.toFixed(1) + '~' + bbox.east.toFixed(1) + '도');
+    }
+    img.addEventListener('load', () => { loading.hidden = true; msg.hidden = true; st.dx = st.dy = 0; st.k = 1; paint(); });
+    img.addEventListener('error', () => {
+      loading.hidden = true; st.dx = st.dy = 0; st.k = 1; paint();
+      showMsg([
+        document.createTextNode('위성 영상을 불러오지 못했어요. 이 화면이 바깥 이미지를 막고 있을 수 있어요(Claude 안 미리보기 등). 저장소의 docs/index.html 을 내려받아 열거나 GitHub Pages 주소로 열면 보여요. '),
+        safeLink(img.getAttribute('src') || M.termsUrl, '영상만 새 창에서 열기')
+      ]);
+    });
+
+    function zoom(f) {
+      st.view.span = Math.min(40, Math.max(0.05, st.view.span / f));
+      st.k *= f; paint();
+      clearTimeout(st.timer); st.timer = setTimeout(load, 250);
+    }
+    function pan(dxPx, dyPx) {
+      const z = size(), deg = st.view.span / z.w;
+      st.view.lon -= dxPx * deg; st.view.lat += dyPx * deg;
+    }
+    let drag = null;
+    box.addEventListener('pointerdown', (e) => {
+      drag = { x: e.clientX, y: e.clientY, dx0: st.dx, dy0: st.dy };
+      box.classList.add('drag');
+      if (box.setPointerCapture) box.setPointerCapture(e.pointerId);
+    });
+    box.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      st.dx = drag.dx0 + e.clientX - drag.x; st.dy = drag.dy0 + e.clientY - drag.y; paint();
+    });
+    function endDrag(e) {
+      if (!drag) return;
+      const mx = e.clientX - drag.x, my = e.clientY - drag.y;
+      drag = null; box.classList.remove('drag');
+      if (Math.abs(mx) + Math.abs(my) < 3) return;
+      pan(mx / st.k, my / st.k); load();
+    }
+    box.addEventListener('pointerup', endDrag);
+    box.addEventListener('pointercancel', endDrag);
+    box.addEventListener('wheel', (e) => { e.preventDefault(); zoom(e.deltaY < 0 ? 1.25 : 0.8); }, { passive: false });
+    box.addEventListener('keydown', (e) => {
+      const step = 80;
+      const keys = { ArrowLeft: [step, 0], ArrowRight: [-step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] };
+      if (keys[e.key]) { e.preventDefault(); st.dx += keys[e.key][0]; st.dy += keys[e.key][1]; paint(); pan(keys[e.key][0], keys[e.key][1]); clearTimeout(st.timer); st.timer = setTimeout(load, 250); }
+      else if (e.key === '+' || e.key === '=') { e.preventDefault(); zoom(1.25); }
+      else if (e.key === '-' || e.key === '_') { e.preventDefault(); zoom(0.8); }
+    });
+    document.getElementById('map-in').addEventListener('click', () => zoom(1.25));
+    document.getElementById('map-out').addEventListener('click', () => zoom(0.8));
+    layerSel.addEventListener('change', () => { st.layer = M.layers[Number(layerSel.value)] || M.layers[0]; load(); });
+    dateIn.addEventListener('change', () => { if (/^\d{4}-\d{2}-\d{2}$/.test(dateIn.value)) { st.date = dateIn.value; load(); } });
+    let rt = 0;
+    window.addEventListener && window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(load, 300); });
+    load();
+  }
+
+  renderChips(); render(); renderSources(); renderWorldBank(); setupMap();
 })();
 </script>
 </body>

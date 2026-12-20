@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>한반도 국가정보 아틀라스</title>
-<meta name="claude:search" content="남북한 국가 단위 공개 통계를 출처와 기준 연도와 함께 나란히 비교하는 페이지. 인구, 국민소득, 무역, 국토 면적, 국방 집계 지표를 분류와 검색어로 골라 막대로 비교하고 CSV로 가져갈 수 있다. 북한 통계 비교표, 남북 비교 대시보드.">
+<meta name="claude:search" content="남북한 국가 단위 공개 통계를 출처와 기준 연도와 함께 나란히 비교하고 NASA 위성 영상으로 한반도를 보는 페이지. 인구, 국민소득, 수출입, 에너지·자원, 물류, 통신, 궤도 위 위성 수, 외교, 국방 집계 지표를 막대로 비교하고 CSV로 가져갈 수 있다. 북한 통계 비교표, 남북 비교 대시보드, 한반도 위성지도.">
 <style>
   :root {
     --bg: #f6f7f9; --panel: #ffffff; --ink: #16202b; --muted: #5b6876; --line: #dde3ea;
@@ -57,19 +57,35 @@
   .scope { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; font-size: .9rem; }
   .empty { color: var(--muted); padding: 20px 0; }
   button.dl { border: 1px solid var(--accent); color: var(--accent); background: transparent; border-radius: 8px; padding: 6px 12px; font: inherit; cursor: pointer; }
+  nav.jump { display: flex; gap: 14px; font-size: .9rem; margin-top: 10px; }
+  nav.jump a { color: var(--accent); }
+  .map { position: relative; height: min(68vh, 560px); background: #0b1620; border: 1px solid var(--line); border-radius: 12px;
+    overflow: hidden; touch-action: none; cursor: grab; outline-offset: 2px; }
+  .map.drag { cursor: grabbing; }
+  .map img { position: absolute; inset: 0; width: 100%; height: 100%; user-select: none; -webkit-user-drag: none;
+    transform-origin: 50% 50%; pointer-events: none; }
+  .map-msg { position: absolute; inset: auto 12px 12px 12px; background: rgba(10, 16, 24, .86); color: #e6edf3; border-radius: 8px;
+    padding: 10px 12px; font-size: .88rem; }
+  .map-msg a { color: #8cc8ff; }
+  .map-load { position: absolute; top: 10px; right: 12px; background: rgba(10, 16, 24, .7); color: #e6edf3; border-radius: 6px;
+    padding: 2px 8px; font-size: .8rem; }
+  select, input[type="date"] { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: inherit; }
+  button.zoom { width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: inherit; font-size: 1.1rem; cursor: pointer; }
 </style>
 </head>
 <body>
 <header>
   <h1>한반도 국가정보 아틀라스</h1>
-  <p class="lede">남북한 국가 단위 공개 통계를 출처와 기준 연도를 붙여 나란히 봅니다. 북한 수치는 대부분 추정치예요.</p>
+  <p class="lede">남북한 국가 단위 공개 통계를 출처와 기준 연도를 붙여 나란히 보고, NASA 공개 위성 영상으로 한반도를 봅니다. 북한 수치는 대부분 추정치예요.</p>
+  <nav class="jump"><a href="#stats">지표 비교</a><a href="#map-section">위성지도</a><a href="#sources-section">출처</a></nav>
 </header>
 <main>
+  <div id="stats"></div>
   <div class="toolbar" role="group" aria-label="분류">
     <div id="chips" style="display:flex;flex-wrap:wrap;gap:6px"></div>
   </div>
   <div class="toolbar">
-    <input id="q" type="search" placeholder="지표 검색 (예: 인구, 무역, 잠수함)" aria-label="지표 검색">
+    <input id="q" type="search" placeholder="지표 검색 (예: 수출, 발전량, 위성, 철도)" aria-label="지표 검색">
     <label class="toggle"><input id="all" type="checkbox"> 지난 연도 값도 보기</label>
     <button class="dl" id="csv" type="button">CSV 내려받기</button>
     <button class="dl" id="csvcopy" type="button">CSV 복사</button>
@@ -78,13 +94,31 @@
   <div class="legend"><span class="s">남한</span><span class="n">북한</span></div>
   <div id="grid" class="grid" aria-live="polite"></div>
 
+  <section id="map-section">
+    <h2>한반도 위성지도</h2>
+    <div class="toolbar">
+      <select id="map-layer" aria-label="영상 종류"></select>
+      <input id="map-date" type="date" aria-label="영상 날짜">
+      <button class="zoom" id="map-in" type="button" aria-label="확대">+</button>
+      <button class="zoom" id="map-out" type="button" aria-label="축소">−</button>
+      <div id="map-views" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+    </div>
+    <div id="map" class="map" tabindex="0" role="img" aria-label="한반도 위성 영상. 끌어서 옮기고, 휠·+/− 버튼·키보드 화살표와 +/− 키로 움직입니다.">
+      <img id="map-img" alt="">
+      <div id="map-load" class="map-load" hidden>불러오는 중</div>
+      <div id="map-msg" class="map-msg" hidden></div>
+    </div>
+    <p class="note" id="map-attr"></p>
+    <p class="note">날짜별 영상은 그날 구름이 그대로 보이고, 위성이 지나가지 않은 띠는 비어 있을 수 있어요. 흐리면 날짜를 바꾸거나 '구름 없는 합성 영상'을 골라 보세요. 영상만 보여 주고, 시설·부대·사람 표시는 넣지 않습니다.</p>
+  </section>
+
   <section id="wb-section" hidden>
     <h2>World Bank 자동 수집 지표</h2>
     <p class="note" id="wb-note"></p>
     <table><thead><tr><th>지표</th><th>남한</th><th>북한</th><th>비교</th></tr></thead><tbody id="wb"></tbody></table>
   </section>
 
-  <section>
+  <section id="sources-section">
     <h2>출처</h2>
     <table><thead><tr><th>자료</th><th>발표</th><th>확인 상태</th></tr></thead><tbody id="sources"></tbody></table>
   </section>
@@ -93,6 +127,7 @@
     <h2>다루는 범위</h2>
     <div class="scope">
       국가 단위로 집계된 공개 통계만 싣습니다. 특정 개인, 특정 시설·부대의 위치나 좌표는 싣지 않고, 데이터 검증에서 그런 필드를 막습니다.
+      위성지도는 NASA가 누구나 쓰도록 공개한 영상을 그대로 보여 주기만 하고, 그 위에 표식을 얹지 않습니다. 우주 항목도 나라별 개수만 싣고 개별 위성 목록은 싣지 않습니다.
       성장률처럼 %로 나온 지표는 배율 대신 차이(%p)로 비교합니다. 남북 정의나 기준 연도가 다르면 카드에 적어 둡니다.
     </div>
   </section>
@@ -103,6 +138,8 @@
  * - 남북 비교(배율·차이)
  * - 필터, 최신값 고르기, CSV 내보내기
  * - World Bank API 응답 해석
+ * - CelesTrak SATCAT 집계(나라별 궤도 위 물체 수, 개별 목록은 남기지 않음)
+ * - 위성 영상 보기 범위와 NASA GIBS WMS 주소 만들기
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
@@ -113,7 +150,7 @@
 }(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  const CATEGORIES = ['인구·사회', '경제', '대외무역', '국토·환경', '국방(집계)'];
+  const CATEGORIES = ['인구·사회', '경제', '대외무역', '에너지·자원', '물류·교통', '통신', '우주', '외교·국제', '국토·환경', '국방(집계)'];
 
   // 이 프로젝트는 국가 단위 집계 통계만 다룬다. 아래 키가 데이터 어디에든 나오면 검증에서 막는다.
   const FORBIDDEN_KEYS = [
@@ -347,6 +384,105 @@
     return out;
   }
 
+  // ---- CelesTrak SATCAT ----
+  // 따옴표가 들어간 CSV 도 읽는 작은 파서. 첫 줄은 머리글.
+  function parseCSV(text) {
+    const rows = [];
+    let row = [], cell = '', q = false;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (q) {
+        if (ch === '"') {
+          if (text[i + 1] === '"') { cell += '"'; i++; } else q = false;
+        } else cell += ch;
+      } else if (ch === '"') q = true;
+      else if (ch === ',') { row.push(cell); cell = ''; }
+      else if (ch === '\n' || ch === '\r') {
+        if (ch === '\r' && text[i + 1] === '\n') i++;
+        row.push(cell); cell = '';
+        if (row.length > 1 || row[0] !== '') rows.push(row);
+        row = [];
+      } else cell += ch;
+    }
+    if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+    if (!rows.length) return [];
+    const head = rows[0].map((h) => h.trim());
+    return rows.slice(1).map((r) => {
+      const o = {};
+      head.forEach((h, i) => { o[h] = (r[i] || '').trim(); });
+      return o;
+    });
+  }
+
+  // SATCAT 행에서 소유 코드별로 궤도에 남아 있는(DECAY_DATE 가 빈) 물체 수만 센다.
+  // 물체 이름·번호 같은 개별 목록은 돌려주지 않는다.
+  function countSatcat(rows, owners) {
+    const out = {};
+    for (const o of owners) out[o] = { payloadsOnOrbit: 0, objectsOnOrbit: 0, payloadsTotal: 0, objectsTotal: 0 };
+    for (const r of rows) {
+      const c = out[r.OWNER];
+      if (!c) continue;
+      const onOrbit = !r.DECAY_DATE;
+      const isPayload = r.OBJECT_TYPE === 'PAY';
+      c.objectsTotal++;
+      if (isPayload) c.payloadsTotal++;
+      if (onOrbit) {
+        c.objectsOnOrbit++;
+        if (isPayload) c.payloadsOnOrbit++;
+      }
+    }
+    return out;
+  }
+
+  // ---- 위성 영상 보기 (NASA GIBS WMS, EPSG:4326) ----
+  // view = { lon, lat, span }  span 은 화면 가로 폭이 덮는 경도(도).
+  function mapBbox(view, width, height) {
+    const span = Math.min(40, Math.max(0.02, view.span));
+    const hSpan = span * (height / width);
+    const lat = Math.min(90 - hSpan / 2, Math.max(-90 + hSpan / 2, view.lat));
+    return {
+      west: round(view.lon - span / 2, 6), east: round(view.lon + span / 2, 6),
+      south: round(lat - hSpan / 2, 6), north: round(lat + hSpan / 2, 6)
+    };
+  }
+
+  // WMS 1.3.0 + EPSG:4326 은 축 순서가 위도,경도라서 BBOX 를 남,서,북,동 순서로 쓴다.
+  function gibsUrl(endpoint, layer, bbox, width, height, date) {
+    const p = [
+      ['SERVICE', 'WMS'], ['REQUEST', 'GetMap'], ['VERSION', '1.3.0'],
+      ['LAYERS', layer.id], ['STYLES', ''], ['CRS', 'EPSG:4326'],
+      ['BBOX', [bbox.south, bbox.west, bbox.north, bbox.east].join(',')],
+      ['WIDTH', String(Math.round(width))], ['HEIGHT', String(Math.round(height))],
+      ['FORMAT', layer.format || 'image/jpeg']
+    ];
+    if (layer.daily && date) p.push(['TIME', date]);
+    return endpoint + '?' + p.map((kv) => kv[0] + '=' + encodeURIComponent(kv[1])).join('&');
+  }
+
+  function validateMapConfig(cfg) {
+    const errors = [];
+    if (!cfg || !isHttpsUrl(cfg.endpoint)) errors.push('map: endpoint 는 https 주소여야 합니다');
+    if (!cfg || typeof cfg.attribution !== 'string' || !cfg.attribution.trim()) errors.push('map: attribution 이 비어 있습니다');
+    if (!cfg || !isHttpsUrl(cfg.termsUrl)) errors.push('map: termsUrl 은 https 주소여야 합니다');
+    const layers = (cfg && cfg.layers) || [];
+    if (!layers.length) errors.push('map: layers 가 비어 있습니다');
+    layers.forEach((l, i) => {
+      if (!l || typeof l.id !== 'string' || !/^[A-Za-z0-9_]+$/.test(l.id)) errors.push('map.layers[' + i + ']: id 형식이 올바르지 않습니다');
+      if (!l || typeof l.title !== 'string' || !l.title.trim()) errors.push('map.layers[' + i + ']: title 이 비어 있습니다');
+    });
+    const views = (cfg && cfg.views) || [];
+    if (!views.length) errors.push('map: views 가 비어 있습니다');
+    views.forEach((v, i) => {
+      const ok = v && typeof v.title === 'string' && [v.lon, v.lat, v.span].every((x) => typeof x === 'number' && Number.isFinite(x));
+      if (!ok) errors.push('map.views[' + i + ']: title, lon, lat, span 이 필요합니다');
+    });
+    // 보기 범위만 둔다. 시설·부대·사람 표시는 넣지 않는다(SCOPE.md).
+    for (const k of ['markers', 'points', 'features', 'pins', 'overlays']) {
+      if (cfg && cfg[k] !== undefined) errors.push('map: ' + k + ' 는 넣을 수 없습니다(표식 금지)');
+    }
+    return errors;
+  }
+
   return {
     CATEGORIES,
     FORBIDDEN_KEYS,
@@ -359,11 +495,16 @@
     seriesFor,
     toCSV,
     parseWorldBank,
-    sideYear
+    sideYear,
+    parseCSV,
+    countSatcat,
+    mapBbox,
+    gibsUrl,
+    validateMapConfig
   };
 }));
 </script>
-<script>window.ATLAS_DATA = {"indicators":{"$comment":"국가 단위 집계 통계만 싣는다. 개인·특정 시설 위치·좌표는 싣지 않는다(SCOPE.md). 값마다 source(data/sources.json 의 id)와 year(기준 연도)가 있어야 한다. 한쪽 값이 없으면 null 로 둔다.","records":[{"id":"population-2024","indicator":"population","category":"인구·사회","label":"인구","unit":"만 명","year":2024,"south":{"value":5175,"source":"nds-nk-indicators-2025"},"north":{"value":2587,"source":"nds-nk-indicators-2025","estimate":true}},{"id":"fertility-2024","indicator":"total-fertility-rate","category":"인구·사회","label":"합계출산율","unit":"명","year":2024,"south":{"value":0.75,"source":"nds-nk-indicators-2025"},"north":{"value":1.6,"source":"nds-nk-indicators-2025","estimate":true}},{"id":"life-expectancy-male-2024","indicator":"life-expectancy-male","category":"인구·사회","label":"기대수명(남자)","unit":"세","year":2024,"south":{"value":81.4,"source":"nds-nk-indicators-2025"},"north":{"value":72.5,"source":"nds-nk-indicators-2025","estimate":true}},{"id":"life-expectancy-female-2024","indicator":"life-expectancy-female","category":"인구·사회","label":"기대수명(여자)","unit":"세","year":2024,"south":{"value":87.1,"source":"nds-nk-indicators-2025"},"north":{"value":78.8,"source":"nds-nk-indicators-2025","estimate":true}},{"id":"gni-nominal-2024","indicator":"gni-nominal","category":"경제","label":"명목 국민총소득(GNI)","unit":"조 원","year":2024,"south":{"value":2593.8,"source":"nds-nk-indicators-2025"},"north":{"value":44.4,"source":"nds-nk-indicators-2025","estimate":true}},{"id":"gni-nominal-2025","indicator":"gni-nominal","category":"경제","label":"명목 국민총소득(GNI)","unit":"조 원","year":2025,"south":{"value":2717.1,"source":"bok-nk-growth-2025"},"north":{"value":48.5,"source":"bok-nk-growth-2025","estimate":true}},{"id":"gni-per-capita-2024","indicator":"gni-per-capita","category":"경제","label":"1인당 국민총소득","unit":"만 원","year":2024,"south":{"value":5012,"source":"nds-nk-indicators-2025"},"north":{"value":171.9,"source":"nds-nk-indicators-2025","estimate":true}},{"id":"gni-per-capita-2025","indicator":"gni-per-capita","category":"경제","label":"1인당 국민총소득","unit":"만 원","year":2025,"south":{"value":5257,"source":"bok-nk-growth-2025"},"north":{"value":187.3,"source":"bok-nk-growth-2025","estimate":true}},{"id":"real-gdp-growth-2024","indicator":"real-gdp-growth","category":"경제","label":"실질 GDP 성장률","unit":"%","year":2024,"south":{"value":2,"source":"nds-nk-indicators-2025"},"north":{"value":3.7,"source":"nds-nk-indicators-2025","estimate":true},"notes":"성장률은 배율보다 차이(%p)로 읽는다."},{"id":"real-gdp-growth-2025","indicator":"real-gdp-growth","category":"경제","label":"실질 GDP 성장률","unit":"%","year":2025,"south":null,"north":{"value":3.5,"source":"bok-nk-growth-2025","estimate":true},"notes":"남한 2025년 확정치는 아직 넣지 않았다. 한국은행 국민계정 발표로 채워 주세요."},{"id":"nk-industry-share-mining-manufacturing-2025","indicator":"industry-share-mining-manufacturing","category":"경제","label":"명목 GDP 중 광공업 비중","unit":"%","year":2025,"south":null,"north":{"value":30.1,"source":"bok-nk-growth-2025","estimate":true}},{"id":"nk-industry-share-agriculture-2025","indicator":"industry-share-agriculture","category":"경제","label":"명목 GDP 중 농림어업 비중","unit":"%","year":2025,"south":null,"north":{"value":21.2,"source":"bok-nk-growth-2025","estimate":true}},{"id":"nk-industry-share-services-2025","indicator":"industry-share-services","category":"경제","label":"명목 GDP 중 서비스업 비중","unit":"%","year":2025,"south":null,"north":{"value":29.6,"source":"bok-nk-growth-2025","estimate":true}},{"id":"trade-total-2024","indicator":"trade-total","category":"대외무역","label":"대외무역 총액","unit":"억 달러","year":2024,"south":{"value":13154,"source":"nds-nk-indicators-2025"},"north":{"value":27,"source":"nds-nk-indicators-2025","estimate":true},"notes":"북한 무역은 남북교역을 뺀 값이다."},{"id":"nk-trade-total-2025","indicator":"trade-total","category":"대외무역","label":"대외무역 총액","unit":"억 달러","year":2025,"south":null,"north":{"value":31.3,"source":"bok-nk-growth-2025","estimate":true},"notes":"수출 4.7억 달러, 수입 26.6억 달러."},{"id":"land-area","indicator":"land-area","category":"국토·환경","label":"국토 면적","unit":"㎢","year":2025,"south":{"value":100472.4,"source":"molit-cadastral-2026","year":2025},"north":{"value":120538,"source":"undata-prk-profile","year":2022},"notes":"남한은 지적공부 등록 면적, 북한은 UN 통계의 표면적이라 정의가 다르다. 양쪽 기준 연도도 다르다(남 2025, 북 2022)."},{"id":"nk-forest-share-2021","indicator":"forest-share","category":"국토·환경","label":"국토 중 산림 비중","unit":"%","year":2021,"south":null,"north":{"value":49.9,"source":"undata-prk-profile","estimate":true}},{"id":"military-personnel-2022","indicator":"military-personnel","category":"국방(집계)","label":"상비 병력","unit":"만 명","year":2022,"south":{"value":50,"source":"mnd-whitepaper-2022"},"north":{"value":128,"source":"mnd-whitepaper-2022","estimate":true},"notes":"국방백서의 어림값(약)."},{"id":"artillery-2022","indicator":"artillery","category":"국방(집계)","label":"야포","unit":"문","year":2022,"south":{"value":5600,"source":"mnd-whitepaper-2022"},"north":{"value":8800,"source":"mnd-whitepaper-2022","estimate":true}},{"id":"mlrs-2022","indicator":"mlrs","category":"국방(집계)","label":"다련장·방사포","unit":"문","year":2022,"south":{"value":310,"source":"mnd-whitepaper-2022"},"north":{"value":5500,"source":"mnd-whitepaper-2022","estimate":true}},{"id":"combat-vessels-2022","indicator":"combat-vessels","category":"국방(집계)","label":"전투함정","unit":"척","year":2022,"south":{"value":90,"source":"mnd-whitepaper-2022"},"north":{"value":420,"source":"mnd-whitepaper-2022","estimate":true}},{"id":"submarines-2022","indicator":"submarines","category":"국방(집계)","label":"잠수함정","unit":"척","year":2022,"south":{"value":10,"source":"mnd-whitepaper-2022"},"north":{"value":70,"source":"mnd-whitepaper-2022","estimate":true}},{"id":"combat-aircraft-2022","indicator":"combat-aircraft","category":"국방(집계)","label":"전투임무기","unit":"대","year":2022,"south":{"value":410,"source":"mnd-whitepaper-2022"},"north":{"value":810,"source":"mnd-whitepaper-2022","estimate":true},"notes":"숫자는 양만 비교한다. 성능 차이는 반영하지 않는다."}]},"sources":{"$comment":"출처 목록. 모든 수치(data/indicators.json)는 이 목록의 id 하나를 가리켜야 한다. primaryChecked=false 인 출처는 원문(보도자료·PDF)과 아직 대조하지 않았고 언론 보도(via)로만 확인한 것이다. 원문과 대조하면 true 로 바꾸고 primaryUrl 을 원문 주소로 채운다.","sources":[{"id":"nds-nk-indicators-2025","publisher":"국가데이터처(옛 통계청)","title":"2025 북한의 주요통계지표","published":"2025-12-23","referencePeriod":"주로 2024년","primaryUrl":"https://kosis.kr/bukhan/","via":"https://www.twig24.com/news/2025/12/24/20251224006003","primaryChecked":false,"notes":"북한 수치는 한국은행·국제기구 추정치를 모아 엮은 것이다. 남한 수치는 같은 자료의 비교값이다."},{"id":"bok-nk-growth-2025","publisher":"한국은행","title":"2025년 북한 경제성장률 추정 결과","published":"2026-07-31","referencePeriod":"2025년","primaryUrl":"https://www.bok.or.kr/","via":"https://view.asiae.co.kr/article/2026073111303429530","primaryChecked":false,"notes":"북한 수치는 한국은행이 관계기관 기초자료에 남한 가격·환율을 적용해 낸 추정치다. 국제 비교용 달러 환산값이 아니다."},{"id":"molit-cadastral-2026","publisher":"국토교통부","title":"2026년 지적통계(2025년 말 기준) 발표","published":"2026-03-30","referencePeriod":"2025년 12월 31일","primaryUrl":"https://www.molit.go.kr/","via":"https://www.hankyung.com/article/2026033065101","primaryChecked":false,"notes":"지적공부에 등록된 토지 면적이다. 공유수면 매립 등으로 해마다 조금씩 늘어난다."},{"id":"undata-prk-profile","publisher":"UN Statistics Division (UNdata)","title":"Democratic People's Republic of Korea — Country profile","published":"2024","referencePeriod":"항목마다 다름(값 옆 연도 참고)","primaryUrl":"https://data.un.org/en/iso/kp.html","via":"https://data.un.org/en/iso/kp.html","primaryChecked":true,"notes":"UN 통계국 국가 개요. 북한 정부 제출 자료와 국제기구 추정치가 섞여 있다."},{"id":"mnd-whitepaper-2022","publisher":"국방부","title":"2022 국방백서","published":"2023-02-16","referencePeriod":"2022년 12월 기준","primaryUrl":"https://www.mnd.go.kr/","via":"https://view.asiae.co.kr/en/article/2023021610351107784","primaryChecked":false,"notes":"백서에 '약'으로 표기된 어림값이다. 2024 국방백서가 나오면 갱신해야 한다."},{"id":"worldbank-wdi","publisher":"World Bank","title":"World Development Indicators API","published":"자동 수집 시점","referencePeriod":"지표마다 가장 최근 값","primaryUrl":"https://api.worldbank.org/v2/","via":"https://api.worldbank.org/v2/","primaryChecked":true,"notes":"scripts/fetch-worldbank.mjs 가 받아 data/worldbank.json 에 기록한다. 북한(PRK)은 비어 있는 지표가 많다."}]},"worldbank":null};</script>
+<script>window.ATLAS_DATA = {"indicators":{"$comment":"국가 단위 집계 통계만 싣는다. 개인·특정 시설 위치·좌표는 싣지 않는다(SCOPE.md). 값마다 source(data/sources.json 의 id)와 year(기준 연도)가 있어야 한다. 한쪽 값이 없으면 null 로 둔다.","records":[{"id":"population-2024","indicator":"population","category":"인구·사회","label":"인구","unit":"만 명","year":2024,"south":{"value":5175.1,"source":"nds-nk-indicators-2025"},"north":{"value":2586.6,"source":"nds-nk-indicators-2025","estimate":true}},{"id":"fertility-2024","indicator":"total-fertility-rate","category":"인구·사회","label":"합계출산율","unit":"명","year":2024,"south":{"value":0.75,"source":"nds-nk-indicators-2025"},"north":{"value":1.6,"source":"nds-nk-indicators-2025","estimate":true}},{"id":"life-expectancy-male-2024","indicator":"life-expectancy-male","category":"인구·사회","label":"기대수명(남자)","unit":"세","year":2024,"south":{"value":81.4,"source":"nds-nk-indicators-2025"},"north":{"value":72.5,"source":"nds-nk-indicators-2025","estimate":true}},{"id":"life-expectancy-female-2024","indicator":"life-expectancy-female","category":"인구·사회","label":"기대수명(여자)","unit":"세","year":2024,"south":{"value":87.1,"source":"nds-nk-indicators-2025"},"north":{"value":78.8,"source":"nds-nk-indicators-2025","estimate":true}},{"id":"gni-nominal-2024","indicator":"gni-nominal","category":"경제","label":"명목 국민총소득(GNI)","unit":"조 원","year":2024,"south":{"value":2593.8,"source":"nds-nk-indicators-2025"},"north":{"value":44.4,"source":"nds-nk-indicators-2025","estimate":true}},{"id":"gni-nominal-2025","indicator":"gni-nominal","category":"경제","label":"명목 국민총소득(GNI)","unit":"조 원","year":2025,"south":{"value":2717.1,"source":"bok-nk-growth-2025"},"north":{"value":48.5,"source":"bok-nk-growth-2025","estimate":true}},{"id":"gni-per-capita-2024","indicator":"gni-per-capita","category":"경제","label":"1인당 국민총소득","unit":"만 원","year":2024,"south":{"value":5012,"source":"nds-nk-indicators-2025"},"north":{"value":171.9,"source":"nds-nk-indicators-2025","estimate":true}},{"id":"gni-per-capita-2025","indicator":"gni-per-capita","category":"경제","label":"1인당 국민총소득","unit":"만 원","year":2025,"south":{"value":5257,"source":"bok-nk-growth-2025"},"north":{"value":187.3,"source":"bok-nk-growth-2025","estimate":true}},{"id":"real-gdp-growth-2024","indicator":"real-gdp-growth","category":"경제","label":"실질 GDP 성장률","unit":"%","year":2024,"south":{"value":2,"source":"nds-nk-indicators-2025"},"north":{"value":3.7,"source":"nds-nk-indicators-2025","estimate":true},"notes":"성장률은 배율보다 차이(%p)로 읽는다."},{"id":"real-gdp-growth-2025","indicator":"real-gdp-growth","category":"경제","label":"실질 GDP 성장률","unit":"%","year":2025,"south":null,"north":{"value":3.5,"source":"bok-nk-growth-2025","estimate":true},"notes":"남한 2025년 확정치는 아직 넣지 않았다. 한국은행 국민계정 발표로 채워 주세요."},{"id":"nk-industry-share-mining-manufacturing-2025","indicator":"industry-share-mining-manufacturing","category":"경제","label":"명목 GDP 중 광공업 비중","unit":"%","year":2025,"south":null,"north":{"value":30.1,"source":"bok-nk-growth-2025","estimate":true}},{"id":"nk-industry-share-agriculture-2025","indicator":"industry-share-agriculture","category":"경제","label":"명목 GDP 중 농림어업 비중","unit":"%","year":2025,"south":null,"north":{"value":21.2,"source":"bok-nk-growth-2025","estimate":true}},{"id":"nk-industry-share-services-2025","indicator":"industry-share-services","category":"경제","label":"명목 GDP 중 서비스업 비중","unit":"%","year":2025,"south":null,"north":{"value":29.6,"source":"bok-nk-growth-2025","estimate":true}},{"id":"trade-total-2024","indicator":"trade-total","category":"대외무역","label":"대외무역 총액","unit":"억 달러","year":2024,"south":{"value":13154,"source":"nds-nk-indicators-2025"},"north":{"value":27,"source":"nds-nk-indicators-2025","estimate":true},"notes":"북한 무역은 남북교역을 뺀 값이다."},{"id":"nk-trade-total-2025","indicator":"trade-total","category":"대외무역","label":"대외무역 총액","unit":"억 달러","year":2025,"south":null,"north":{"value":31.3,"source":"bok-nk-growth-2025","estimate":true},"notes":"수출 4.7억 달러, 수입 26.6억 달러."},{"id":"land-area","indicator":"land-area","category":"국토·환경","label":"국토 면적","unit":"㎢","year":2025,"south":{"value":100472.4,"source":"molit-cadastral-2026","year":2025},"north":{"value":120538,"source":"undata-prk-profile","year":2022},"notes":"남한은 지적공부 등록 면적, 북한은 UN 통계의 표면적이라 정의가 다르다. 양쪽 기준 연도도 다르다(남 2025, 북 2022)."},{"id":"nk-forest-share-2021","indicator":"forest-share","category":"국토·환경","label":"국토 중 산림 비중","unit":"%","year":2021,"south":null,"north":{"value":49.9,"source":"undata-prk-profile","estimate":true}},{"id":"military-personnel-2022","indicator":"military-personnel","category":"국방(집계)","label":"상비 병력","unit":"만 명","year":2022,"south":{"value":50,"source":"mnd-whitepaper-2022"},"north":{"value":128,"source":"mnd-whitepaper-2022","estimate":true},"notes":"국방백서의 어림값(약)."},{"id":"artillery-2022","indicator":"artillery","category":"국방(집계)","label":"야포","unit":"문","year":2022,"south":{"value":5600,"source":"mnd-whitepaper-2022"},"north":{"value":8800,"source":"mnd-whitepaper-2022","estimate":true}},{"id":"mlrs-2022","indicator":"mlrs","category":"국방(집계)","label":"다련장·방사포","unit":"문","year":2022,"south":{"value":310,"source":"mnd-whitepaper-2022"},"north":{"value":5500,"source":"mnd-whitepaper-2022","estimate":true}},{"id":"combat-vessels-2022","indicator":"combat-vessels","category":"국방(집계)","label":"전투함정","unit":"척","year":2022,"south":{"value":90,"source":"mnd-whitepaper-2022"},"north":{"value":420,"source":"mnd-whitepaper-2022","estimate":true}},{"id":"submarines-2022","indicator":"submarines","category":"국방(집계)","label":"잠수함정","unit":"척","year":2022,"south":{"value":10,"source":"mnd-whitepaper-2022"},"north":{"value":70,"source":"mnd-whitepaper-2022","estimate":true}},{"id":"combat-aircraft-2022","indicator":"combat-aircraft","category":"국방(집계)","label":"전투임무기","unit":"대","year":2022,"south":{"value":410,"source":"mnd-whitepaper-2022"},"north":{"value":810,"source":"mnd-whitepaper-2022","estimate":true},"notes":"숫자는 양만 비교한다. 성능 차이는 반영하지 않는다."},{"id":"exports-2024","indicator":"exports","category":"대외무역","label":"수출액","unit":"억 달러","year":2024,"south":{"value":6836,"source":"nds-nk-indicators-2025"},"north":{"value":3.6,"source":"nds-nk-indicators-2025","estimate":true}},{"id":"imports-2024","indicator":"imports","category":"대외무역","label":"수입액","unit":"억 달러","year":2024,"south":{"value":6318,"source":"nds-nk-indicators-2025"},"north":{"value":23.4,"source":"nds-nk-indicators-2025","estimate":true},"notes":"북한 수출입은 KOTRA, 남한은 한국무역협회 집계다. 북한은 남북교역을 뺀 값이다."},{"id":"power-capacity-2024","indicator":"power-capacity","category":"에너지·자원","label":"발전설비 용량","unit":"MW","year":2024,"south":{"value":153071,"source":"nds-nk-indicators-2025"},"north":{"value":8350,"source":"nds-nk-indicators-2025","estimate":true},"notes":"북한 8,350MW 중 수력 4,970MW, 화력 3,380MW."},{"id":"power-generation-2024","indicator":"power-generation","category":"에너지·자원","label":"발전량","unit":"억 kWh","year":2024,"south":{"value":5956,"source":"nds-nk-indicators-2025"},"north":{"value":253,"source":"nds-nk-indicators-2025","estimate":true},"notes":"북한 253억 kWh 중 수력 156억, 화력 97억 kWh."},{"id":"coal-production-2024","indicator":"coal-production","category":"에너지·자원","label":"석탄 생산량","unit":"천 톤","year":2024,"south":{"value":543,"source":"nds-nk-indicators-2025"},"north":{"value":18700,"source":"nds-nk-indicators-2025","estimate":true}},{"id":"iron-ore-production-2024","indicator":"iron-ore-production","category":"에너지·자원","label":"철광석 생산량","unit":"천 톤","year":2024,"south":{"value":387,"source":"nds-nk-indicators-2025"},"north":{"value":2842,"source":"nds-nk-indicators-2025","estimate":true}},{"id":"crude-steel-production-2024","indicator":"crude-steel-production","category":"에너지·자원","label":"조강 생산량","unit":"천 톤","year":2024,"south":{"value":63648,"source":"nds-nk-indicators-2025"},"north":{"value":509,"source":"nds-nk-indicators-2025","estimate":true}},{"id":"cement-production-2024","indicator":"cement-production","category":"에너지·자원","label":"시멘트 생산량","unit":"만 톤","year":2024,"south":{"value":4419,"source":"nds-nk-indicators-2025"},"north":{"value":720,"source":"nds-nk-indicators-2025","estimate":true}},{"id":"nk-coal-reserves","indicator":"coal-reserves","category":"에너지·자원","label":"석탄 매장량(북한 발표)","unit":"억 톤","year":2002,"south":null,"north":{"value":205,"source":"kosis-nk-coal-reserves","estimate":true},"notes":"북한 스스로 밝힌 값으로 검증되지 않았고 오래된 수치다. 무연탄 45억 톤, 갈탄 160억 톤."},{"id":"railway-length-2024","indicator":"railway-length","category":"물류·교통","label":"철도 총연장","unit":"km","year":2024,"south":{"value":4333,"source":"nds-nk-indicators-2025"},"north":{"value":5329,"source":"nds-nk-indicators-2025","estimate":true}},{"id":"port-capacity-2024","indicator":"port-capacity","category":"물류·교통","label":"항만 하역능력","unit":"만 톤","year":2024,"south":{"value":141644,"source":"nds-nk-indicators-2025"},"north":{"value":4361,"source":"nds-nk-indicators-2025","estimate":true}},{"id":"ship-tonnage-2024","indicator":"ship-tonnage","category":"물류·교통","label":"선박 보유 톤수","unit":"만 G/T","year":2024,"south":{"value":6455,"source":"nds-nk-indicators-2025"},"north":{"value":125,"source":"nds-nk-indicators-2025","estimate":true}},{"id":"mobile-subscriptions-2022","indicator":"mobile-subscriptions","category":"통신","label":"이동전화 가입(100명당)","unit":"건","year":2022,"south":{"value":148.7,"source":"wdi-mobile-subscriptions"},"north":{"value":24.1,"source":"wdi-mobile-subscriptions","estimate":true},"notes":"한 사람이 여러 회선을 쓰면 100을 넘는다. 북한 값은 ITU 추정을 옮긴 것이다."},{"id":"space-payloads-on-orbit","indicator":"space-payloads-on-orbit","category":"우주","label":"궤도 위 위성(탑재체) 수","unit":"기","year":2026,"south":{"value":85,"source":"celestrak-satcat-boxscore"},"north":{"value":1,"source":"celestrak-satcat-boxscore"},"notes":"2026년 12월 19일 기준. 소유국이 남한(SKOR)·북한(NKOR)으로 등록된 탑재체 중 아직 궤도에 있는 것. 작동 여부와는 다르다. 지금까지 쏜 탑재체는 남 96기, 북 3기."},{"id":"space-objects-on-orbit","indicator":"space-objects-on-orbit","category":"우주","label":"궤도 위 물체 수(위성+잔해+로켓 동체)","unit":"개","year":2026,"south":{"value":90,"source":"celestrak-satcat-boxscore"},"north":{"value":2,"source":"celestrak-satcat-boxscore"},"notes":"2026년 12월 19일 기준. 위성 말고 잔해·로켓 동체를 합친 수. 지금까지 등록된 전체는 남 102개, 북 8개."},{"id":"diplomatic-ties-2024","indicator":"diplomatic-ties","category":"외교·국제","label":"수교국 수","unit":"개국","year":2024,"south":{"value":193,"source":"nds-nk-indicators-2025"},"north":{"value":159,"source":"nds-nk-indicators-2025"},"notes":"2024년 12월 기준."},{"id":"intl-org-membership-2025","indicator":"intl-org-membership","category":"외교·국제","label":"국제기구 가입 수","unit":"개","year":2025,"south":{"value":130,"source":"nds-nk-indicators-2025"},"north":{"value":32,"source":"nds-nk-indicators-2025"},"notes":"2025년 7월 기준."}]},"sources":{"$comment":"출처 목록. 모든 수치(data/indicators.json)는 이 목록의 id 하나를 가리켜야 한다. primaryChecked=true 는 원문(보도자료·통계 원자료)을 직접 읽어 대조했다는 뜻이다. false 인 출처는 언론 보도나 재배포본(via)으로만 확인한 것이다. 원문과 대조하면 true 로 바꾸고 primaryUrl 을 원문 주소로 채운다.","sources":[{"id":"nds-nk-indicators-2025","publisher":"국가데이터처(옛 통계청)","title":"2025 북한의 주요통계지표","published":"2025-12-23","referencePeriod":"주로 2024년","primaryUrl":"https://mods.go.kr/board.es?act=view&bid=11825&list_no=442558&mainXml=Y&mid=a10301010000","via":"https://mods.go.kr/boardDownload.es?bid=11825&list_no=442558&seq=2","primaryChecked":true,"notes":"국가데이터처 보도자료 원문과 대조했다. 북한 수치는 한국은행·관계기관 추정치를 모은 것이고, 남한 가격을 적용해 낸 값이 많아 직접 비교에는 한계가 있다고 자료가 밝힌다. 북한 수출입은 KOTRA, 남한은 한국무역협회 자료다."},{"id":"bok-nk-growth-2025","publisher":"한국은행","title":"2025년 북한 경제성장률 추정 결과","published":"2026-07-31","referencePeriod":"2025년","primaryUrl":"https://www.bok.or.kr/","via":"https://view.asiae.co.kr/article/2026073111303429530","primaryChecked":false,"notes":"북한 수치는 한국은행이 관계기관 기초자료에 남한 가격·환율을 적용해 낸 추정치다. 국제 비교용 달러 환산값이 아니다."},{"id":"molit-cadastral-2026","publisher":"국토교통부","title":"2026년 지적통계(2025년 말 기준) 발표","published":"2026-03-30","referencePeriod":"2025년 12월 31일","primaryUrl":"https://www.molit.go.kr/","via":"https://www.hankyung.com/article/2026033065101","primaryChecked":false,"notes":"지적공부에 등록된 토지 면적이다. 공유수면 매립 등으로 해마다 조금씩 늘어난다."},{"id":"undata-prk-profile","publisher":"UN Statistics Division (UNdata)","title":"Democratic People's Republic of Korea — Country profile","published":"2024","referencePeriod":"항목마다 다름(값 옆 연도 참고)","primaryUrl":"https://data.un.org/en/iso/kp.html","via":"https://data.un.org/en/iso/kp.html","primaryChecked":true,"notes":"UN 통계국 국가 개요. 북한 정부 제출 자료와 국제기구 추정치가 섞여 있다."},{"id":"mnd-whitepaper-2022","publisher":"국방부","title":"2022 국방백서","published":"2023-02-16","referencePeriod":"2022년 12월 기준","primaryUrl":"https://www.mnd.go.kr/","via":"https://view.asiae.co.kr/en/article/2023021610351107784","primaryChecked":false,"notes":"백서에 '약'으로 표기된 어림값이다. 2024 국방백서가 나오면 갱신해야 한다."},{"id":"worldbank-wdi","publisher":"World Bank","title":"World Development Indicators API","published":"자동 수집 시점","referencePeriod":"지표마다 가장 최근 값","primaryUrl":"https://api.worldbank.org/v2/","via":"https://api.worldbank.org/v2/","primaryChecked":true,"notes":"scripts/fetch-worldbank.mjs 가 받아 data/worldbank.json 에 기록한다. 북한(PRK)은 비어 있는 지표가 많다."},{"id":"celestrak-satcat-boxscore","publisher":"CelesTrak","title":"SATCAT Boxscore (나라별 궤도 물체 집계)","published":"2026-12-19","referencePeriod":"2026-12-19 기준","primaryUrl":"https://celestrak.org/satcat/boxscore.php","via":"https://celestrak.org/satcat/boxscore.php","primaryChecked":true,"notes":"미 우주군 공개 목록을 바탕으로 한 소유국별 집계다. 소유 코드 SKOR(남한), NKOR(북한). 개별 위성 목록은 싣지 않고 수만 쓴다. scripts/fetch-celestrak.mjs 가 satcat.csv 로 같은 수를 다시 센다."},{"id":"wdi-mobile-subscriptions","publisher":"World Bank(ITU 자료)","title":"Mobile cellular subscriptions (per 100 people), IT.CEL.SETS.P2","published":"2025","referencePeriod":"2022년","primaryUrl":"https://data.worldbank.org/indicator/IT.CEL.SETS.P2","via":"https://fred.stlouisfed.org/data/ITCELSETSP2PRK","primaryChecked":false,"notes":"World Bank WDI 값을 FRED 재배포본으로 확인했다(북: ITCELSETSP2PRK, 남: ITCELSETSP2KOR). World Bank 자동 수집(scripts/fetch-worldbank.mjs)이 돌면 원값으로 대조된다."},{"id":"kosis-nk-coal-reserves","publisher":"국가데이터처 북한통계(KOSIS)","title":"북한 석탄 매장량 분석","published":"날짜 표기 없음","referencePeriod":"북한 발표(2002년 무렵)","primaryUrl":"https://kosis.kr/bukhan/files/anals/ANL012/ANL012_TNT004.htm","via":"https://kosis.kr/bukhan/files/anals/ANL012/ANL012_TNT004.htm","primaryChecked":true,"notes":"북한이 스스로 발표한 매장량을 옮긴 것이다(『천리마』 2002년 9월호, 『북한연감』 2004). 검증된 값이 아니고 오래된 수치다."}]},"map":{"$comment":"위성 영상 보기 설정. NASA GIBS 공개 영상만 쓴다(무료·공개, 출처 표기 요청). 보기 범위(views)만 두고 시설·부대·사람 표식은 넣지 않는다(SCOPE.md). layer id 는 .github/workflows/ci.yml 의 map-layers 작업이 GIBS GetCapabilities 와 대조한다.","endpoint":"https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi","capabilitiesUrl":"https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0","attribution":"We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS).","termsUrl":"https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api","layers":[{"id":"MODIS_Terra_CorrectedReflectance_TrueColor","title":"실제 색 (MODIS Terra, 날짜별)","daily":true,"format":"image/jpeg"},{"id":"VIIRS_SNPP_CorrectedReflectance_TrueColor","title":"실제 색 (VIIRS SNPP, 날짜별)","daily":true,"format":"image/jpeg"},{"id":"BlueMarble_ShadedRelief_Bathymetry","title":"구름 없는 합성 영상 (Blue Marble)","daily":false,"format":"image/jpeg"},{"id":"VIIRS_Black_Marble","title":"밤의 불빛 (Black Marble 2016)","daily":false,"format":"image/png"}],"views":[{"title":"한반도 전체","lon":127.6,"lat":38.2,"span":10},{"title":"남한","lon":127.8,"lat":36.2,"span":5.5},{"title":"북한","lon":127.2,"lat":40.1,"span":6.5},{"title":"동북아 넓게","lon":127.5,"lat":38.5,"span":28}]},"worldbank":null};</script>
 <script>
 (function () {
   'use strict';
@@ -497,7 +638,107 @@
       .catch(() => { msg.textContent = '이 화면에서는 복사가 막혀 있어요'; });
   });
 
-  renderChips(); render(); renderSources(); renderWorldBank();
+  // ---- 위성지도 (NASA GIBS WMS) ----
+  function setupMap() {
+    const M = D.map;
+    if (!M) { document.getElementById('map-section').hidden = true; return; }
+    const box = document.getElementById('map');
+    const img = document.getElementById('map-img');
+    const msg = document.getElementById('map-msg');
+    const loading = document.getElementById('map-load');
+    const layerSel = document.getElementById('map-layer');
+    const dateIn = document.getElementById('map-date');
+    const yesterday = new Date(Date.now() - 36 * 3600 * 1000).toISOString().slice(0, 10);
+    const st = { layer: M.layers[0], view: Object.assign({}, M.views[0]), date: yesterday, dx: 0, dy: 0, k: 1, timer: 0 };
+
+    document.getElementById('map-attr').textContent = '영상: NASA GIBS. ' + M.attribution;
+    document.getElementById('map-attr').appendChild(document.createTextNode(' '));
+    document.getElementById('map-attr').appendChild(safeLink(M.termsUrl, '이용 안내'));
+
+    M.layers.forEach((l, i) => layerSel.appendChild(el('option', { value: String(i), text: l.title })));
+    dateIn.value = st.date; dateIn.max = yesterday; dateIn.min = '2000-02-24';
+    const viewsBox = document.getElementById('map-views');
+    M.views.forEach((v) => {
+      const b = el('button', { class: 'chip', type: 'button', text: v.title });
+      b.addEventListener('click', () => { st.view = Object.assign({}, v); load(); });
+      viewsBox.appendChild(b);
+    });
+
+    function size() {
+      const w = Math.max(320, box.clientWidth || 960), h = Math.max(240, box.clientHeight || 560);
+      const dpr = Math.min(2, (typeof window.devicePixelRatio === 'number' && window.devicePixelRatio) || 1);
+      const scale = Math.min(dpr, 2400 / w);
+      return { w, h, pw: Math.round(w * scale), ph: Math.round(h * scale) };
+    }
+    function paint() { img.style.transform = 'translate(' + st.dx + 'px,' + st.dy + 'px) scale(' + st.k + ')'; }
+    function showMsg(nodes) { msg.textContent = ''; nodes.forEach((n) => msg.appendChild(n)); msg.hidden = false; }
+
+    function load() {
+      dateIn.hidden = !st.layer.daily;
+      const z = size();
+      const bbox = A.mapBbox(st.view, z.w, z.h);
+      st.view.lat = (bbox.south + bbox.north) / 2;
+      const url = A.gibsUrl(M.endpoint, st.layer, bbox, z.pw, z.ph, st.date);
+      if (img.getAttribute('src') === url) { st.dx = st.dy = 0; st.k = 1; paint(); return; }
+      loading.hidden = false;
+      img.setAttribute('src', url);
+      img.setAttribute('alt', st.layer.title + ' 영상, 경도 ' + bbox.west.toFixed(1) + '~' + bbox.east.toFixed(1) + '도');
+    }
+    img.addEventListener('load', () => { loading.hidden = true; msg.hidden = true; st.dx = st.dy = 0; st.k = 1; paint(); });
+    img.addEventListener('error', () => {
+      loading.hidden = true; st.dx = st.dy = 0; st.k = 1; paint();
+      showMsg([
+        document.createTextNode('위성 영상을 불러오지 못했어요. 이 화면이 바깥 이미지를 막고 있을 수 있어요(Claude 안 미리보기 등). 저장소의 docs/index.html 을 내려받아 열거나 GitHub Pages 주소로 열면 보여요. '),
+        safeLink(img.getAttribute('src') || M.termsUrl, '영상만 새 창에서 열기')
+      ]);
+    });
+
+    function zoom(f) {
+      st.view.span = Math.min(40, Math.max(0.05, st.view.span / f));
+      st.k *= f; paint();
+      clearTimeout(st.timer); st.timer = setTimeout(load, 250);
+    }
+    function pan(dxPx, dyPx) {
+      const z = size(), deg = st.view.span / z.w;
+      st.view.lon -= dxPx * deg; st.view.lat += dyPx * deg;
+    }
+    let drag = null;
+    box.addEventListener('pointerdown', (e) => {
+      drag = { x: e.clientX, y: e.clientY, dx0: st.dx, dy0: st.dy };
+      box.classList.add('drag');
+      if (box.setPointerCapture) box.setPointerCapture(e.pointerId);
+    });
+    box.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      st.dx = drag.dx0 + e.clientX - drag.x; st.dy = drag.dy0 + e.clientY - drag.y; paint();
+    });
+    function endDrag(e) {
+      if (!drag) return;
+      const mx = e.clientX - drag.x, my = e.clientY - drag.y;
+      drag = null; box.classList.remove('drag');
+      if (Math.abs(mx) + Math.abs(my) < 3) return;
+      pan(mx / st.k, my / st.k); load();
+    }
+    box.addEventListener('pointerup', endDrag);
+    box.addEventListener('pointercancel', endDrag);
+    box.addEventListener('wheel', (e) => { e.preventDefault(); zoom(e.deltaY < 0 ? 1.25 : 0.8); }, { passive: false });
+    box.addEventListener('keydown', (e) => {
+      const step = 80;
+      const keys = { ArrowLeft: [step, 0], ArrowRight: [-step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] };
+      if (keys[e.key]) { e.preventDefault(); st.dx += keys[e.key][0]; st.dy += keys[e.key][1]; paint(); pan(keys[e.key][0], keys[e.key][1]); clearTimeout(st.timer); st.timer = setTimeout(load, 250); }
+      else if (e.key === '+' || e.key === '=') { e.preventDefault(); zoom(1.25); }
+      else if (e.key === '-' || e.key === '_') { e.preventDefault(); zoom(0.8); }
+    });
+    document.getElementById('map-in').addEventListener('click', () => zoom(1.25));
+    document.getElementById('map-out').addEventListener('click', () => zoom(0.8));
+    layerSel.addEventListener('change', () => { st.layer = M.layers[Number(layerSel.value)] || M.layers[0]; load(); });
+    dateIn.addEventListener('change', () => { if (/^\d{4}-\d{2}-\d{2}$/.test(dateIn.value)) { st.date = dateIn.value; load(); } });
+    let rt = 0;
+    window.addEventListener && window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(load, 300); });
+    load();
+  }
+
+  renderChips(); render(); renderSources(); renderWorldBank(); setupMap();
 })();
 </script>
 </body>

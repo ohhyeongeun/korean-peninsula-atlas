@@ -4,6 +4,8 @@
  * - 남북 비교(배율·차이)
  * - 필터, 최신값 고르기, CSV 내보내기
  * - World Bank API 응답 해석
+ * - CelesTrak SATCAT 집계(나라별 궤도 위 물체 수, 개별 목록은 남기지 않음)
+ * - 위성 영상 보기 범위와 NASA GIBS WMS 주소 만들기
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
@@ -14,7 +16,7 @@
 }(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  const CATEGORIES = ['인구·사회', '경제', '대외무역', '국토·환경', '국방(집계)'];
+  const CATEGORIES = ['인구·사회', '경제', '대외무역', '에너지·자원', '물류·교통', '통신', '우주', '외교·국제', '국토·환경', '국방(집계)'];
 
   // 이 프로젝트는 국가 단위 집계 통계만 다룬다. 아래 키가 데이터 어디에든 나오면 검증에서 막는다.
   const FORBIDDEN_KEYS = [
@@ -248,6 +250,105 @@
     return out;
   }
 
+  // ---- CelesTrak SATCAT ----
+  // 따옴표가 들어간 CSV 도 읽는 작은 파서. 첫 줄은 머리글.
+  function parseCSV(text) {
+    const rows = [];
+    let row = [], cell = '', q = false;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (q) {
+        if (ch === '"') {
+          if (text[i + 1] === '"') { cell += '"'; i++; } else q = false;
+        } else cell += ch;
+      } else if (ch === '"') q = true;
+      else if (ch === ',') { row.push(cell); cell = ''; }
+      else if (ch === '\n' || ch === '\r') {
+        if (ch === '\r' && text[i + 1] === '\n') i++;
+        row.push(cell); cell = '';
+        if (row.length > 1 || row[0] !== '') rows.push(row);
+        row = [];
+      } else cell += ch;
+    }
+    if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+    if (!rows.length) return [];
+    const head = rows[0].map((h) => h.trim());
+    return rows.slice(1).map((r) => {
+      const o = {};
+      head.forEach((h, i) => { o[h] = (r[i] || '').trim(); });
+      return o;
+    });
+  }
+
+  // SATCAT 행에서 소유 코드별로 궤도에 남아 있는(DECAY_DATE 가 빈) 물체 수만 센다.
+  // 물체 이름·번호 같은 개별 목록은 돌려주지 않는다.
+  function countSatcat(rows, owners) {
+    const out = {};
+    for (const o of owners) out[o] = { payloadsOnOrbit: 0, objectsOnOrbit: 0, payloadsTotal: 0, objectsTotal: 0 };
+    for (const r of rows) {
+      const c = out[r.OWNER];
+      if (!c) continue;
+      const onOrbit = !r.DECAY_DATE;
+      const isPayload = r.OBJECT_TYPE === 'PAY';
+      c.objectsTotal++;
+      if (isPayload) c.payloadsTotal++;
+      if (onOrbit) {
+        c.objectsOnOrbit++;
+        if (isPayload) c.payloadsOnOrbit++;
+      }
+    }
+    return out;
+  }
+
+  // ---- 위성 영상 보기 (NASA GIBS WMS, EPSG:4326) ----
+  // view = { lon, lat, span }  span 은 화면 가로 폭이 덮는 경도(도).
+  function mapBbox(view, width, height) {
+    const span = Math.min(40, Math.max(0.02, view.span));
+    const hSpan = span * (height / width);
+    const lat = Math.min(90 - hSpan / 2, Math.max(-90 + hSpan / 2, view.lat));
+    return {
+      west: round(view.lon - span / 2, 6), east: round(view.lon + span / 2, 6),
+      south: round(lat - hSpan / 2, 6), north: round(lat + hSpan / 2, 6)
+    };
+  }
+
+  // WMS 1.3.0 + EPSG:4326 은 축 순서가 위도,경도라서 BBOX 를 남,서,북,동 순서로 쓴다.
+  function gibsUrl(endpoint, layer, bbox, width, height, date) {
+    const p = [
+      ['SERVICE', 'WMS'], ['REQUEST', 'GetMap'], ['VERSION', '1.3.0'],
+      ['LAYERS', layer.id], ['STYLES', ''], ['CRS', 'EPSG:4326'],
+      ['BBOX', [bbox.south, bbox.west, bbox.north, bbox.east].join(',')],
+      ['WIDTH', String(Math.round(width))], ['HEIGHT', String(Math.round(height))],
+      ['FORMAT', layer.format || 'image/jpeg']
+    ];
+    if (layer.daily && date) p.push(['TIME', date]);
+    return endpoint + '?' + p.map((kv) => kv[0] + '=' + encodeURIComponent(kv[1])).join('&');
+  }
+
+  function validateMapConfig(cfg) {
+    const errors = [];
+    if (!cfg || !isHttpsUrl(cfg.endpoint)) errors.push('map: endpoint 는 https 주소여야 합니다');
+    if (!cfg || typeof cfg.attribution !== 'string' || !cfg.attribution.trim()) errors.push('map: attribution 이 비어 있습니다');
+    if (!cfg || !isHttpsUrl(cfg.termsUrl)) errors.push('map: termsUrl 은 https 주소여야 합니다');
+    const layers = (cfg && cfg.layers) || [];
+    if (!layers.length) errors.push('map: layers 가 비어 있습니다');
+    layers.forEach((l, i) => {
+      if (!l || typeof l.id !== 'string' || !/^[A-Za-z0-9_]+$/.test(l.id)) errors.push('map.layers[' + i + ']: id 형식이 올바르지 않습니다');
+      if (!l || typeof l.title !== 'string' || !l.title.trim()) errors.push('map.layers[' + i + ']: title 이 비어 있습니다');
+    });
+    const views = (cfg && cfg.views) || [];
+    if (!views.length) errors.push('map: views 가 비어 있습니다');
+    views.forEach((v, i) => {
+      const ok = v && typeof v.title === 'string' && [v.lon, v.lat, v.span].every((x) => typeof x === 'number' && Number.isFinite(x));
+      if (!ok) errors.push('map.views[' + i + ']: title, lon, lat, span 이 필요합니다');
+    });
+    // 보기 범위만 둔다. 시설·부대·사람 표시는 넣지 않는다(SCOPE.md).
+    for (const k of ['markers', 'points', 'features', 'pins', 'overlays']) {
+      if (cfg && cfg[k] !== undefined) errors.push('map: ' + k + ' 는 넣을 수 없습니다(표식 금지)');
+    }
+    return errors;
+  }
+
   return {
     CATEGORIES,
     FORBIDDEN_KEYS,
@@ -260,6 +361,11 @@
     seriesFor,
     toCSV,
     parseWorldBank,
-    sideYear
+    sideYear,
+    parseCSV,
+    countSatcat,
+    mapBbox,
+    gibsUrl,
+    validateMapConfig
   };
 }));

@@ -169,3 +169,85 @@ test('데모 페이지의 스크립트가 문법 오류 없이 파싱된다', as
   const blocks = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
   for (const b of blocks) assert.doesNotThrow(() => new vm.Script(b));
 });
+
+// ---- 0.2.0: 우주·에너지·물류·통신·외교, 위성지도 ----
+
+test('새 분류마다 레코드가 하나 이상 있다', () => {
+  for (const c of A.CATEGORIES) {
+    assert.ok(indicators.records.some((r) => r.category === c), c + ' 분류가 비어 있다');
+  }
+});
+
+test('국가데이터처 자료는 원문과 대조됨으로 표시돼 있다', () => {
+  const s = sources.sources.find((x) => x.id === 'nds-nk-indicators-2025');
+  assert.equal(s.primaryChecked, true);
+  assert.match(s.primaryUrl, /^https:\/\/mods\.go\.kr\//);
+});
+
+test('SATCAT 집계: 궤도에 남은 것만, 나라별 수만 센다', () => {
+  const rows = A.parseCSV(readFileSync(path.join(root, 'test/fixtures/satcat-sample.csv'), 'utf8'));
+  assert.equal(rows.length, 6);
+  assert.equal(rows[1].OBJECT_NAME, 'TEST SAT, B');
+  const c = A.countSatcat(rows, ['SKOR', 'NKOR']);
+  assert.deepEqual(c.SKOR, { payloadsOnOrbit: 1, objectsOnOrbit: 2, payloadsTotal: 2, objectsTotal: 3 });
+  assert.deepEqual(c.NKOR, { payloadsOnOrbit: 1, objectsOnOrbit: 1, payloadsTotal: 1, objectsTotal: 2 });
+  assert.equal(c.US, undefined);
+  // 개별 물체 이름이 결과에 남지 않는다
+  assert.ok(!JSON.stringify(c).includes('TEST'));
+});
+
+test('fetch-celestrak applyCounts 는 우주 레코드 두 개만 고치고 원본은 그대로 둔다', async () => {
+  const { applyCounts } = await import('../scripts/fetch-celestrak.mjs');
+  const before = clone(indicators);
+  const counts = { SKOR: { payloadsOnOrbit: 7, objectsOnOrbit: 9 }, NKOR: { payloadsOnOrbit: 2, objectsOnOrbit: 3 } };
+  const next = applyCounts(indicators, counts, '2027-01-02');
+  assert.deepEqual(indicators, before);
+  const pay = next.records.find((r) => r.id === 'space-payloads-on-orbit');
+  assert.equal(pay.year, 2027);
+  assert.equal(pay.south.value, 7);
+  assert.equal(pay.north.value, 2);
+  assert.equal(next.records.find((r) => r.id === 'space-objects-on-orbit').north.value, 3);
+  assert.deepEqual(A.validate(next, sources), []);
+});
+
+test('위성지도 보기 범위는 화면 비율을 따르고 위도 끝을 넘지 않는다', () => {
+  const b = A.mapBbox({ lon: 127.5, lat: 38, span: 8 }, 800, 600);
+  assert.deepEqual(b, { west: 123.5, east: 131.5, south: 35, north: 41 });
+  const top = A.mapBbox({ lon: 0, lat: 89, span: 20 }, 400, 400);
+  assert.ok(top.north <= 90);
+  const tiny = A.mapBbox({ lon: 127, lat: 37, span: 0 }, 100, 100);
+  assert.ok(tiny.east - tiny.west > 0);
+});
+
+test('GIBS 주소: WMS 1.3.0 축 순서(남,서,북,동), 날짜는 날짜별 영상에만', () => {
+  const bbox = { west: 123.5, east: 131.5, south: 35, north: 41 };
+  const u = new URL(A.gibsUrl('https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi', { id: 'X', daily: true }, bbox, 800, 600, '2026-12-01'));
+  assert.equal(u.searchParams.get('BBOX'), '35,123.5,41,131.5');
+  assert.equal(u.searchParams.get('CRS'), 'EPSG:4326');
+  assert.equal(u.searchParams.get('TIME'), '2026-12-01');
+  const s = new URL(A.gibsUrl('https://example.org/wms', { id: 'Y', daily: false }, bbox, 800, 600, '2026-12-01'));
+  assert.equal(s.searchParams.get('TIME'), null);
+});
+
+test('위성지도 설정: 실제 설정은 통과, 표식·http 주소는 막는다', () => {
+  const map = load('data/map.json');
+  assert.deepEqual(A.validateMapConfig(map), []);
+  const bad = clone(map);
+  bad.markers = [{ title: 'x' }];
+  bad.endpoint = 'http://example.org/wms';
+  const errs = A.validateMapConfig(bad);
+  assert.ok(errs.some((e) => e.includes('markers')));
+  assert.ok(errs.some((e) => e.includes('endpoint')));
+});
+
+test('check-map-layers 는 GetCapabilities 에 없는 layer 를 찾아낸다', async () => {
+  const { missingLayers } = await import('../scripts/check-map-layers.mjs');
+  const xml = '<Layer><Name>A_Layer</Name></Layer><Layer><Name> B_Layer </Name></Layer>';
+  assert.deepEqual(missingLayers(xml, ['A_Layer', 'B_Layer', 'C_Layer']), ['C_Layer']);
+});
+
+test('데모 페이지에 GIBS 출처 표기가 들어 있다', () => {
+  const html = readFileSync(path.join(root, 'docs/index.html'), 'utf8');
+  assert.ok(html.includes("NASA's Global Imagery Browse Services (GIBS)"));
+  assert.ok(html.includes('id="map-section"'));
+});

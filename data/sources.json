@@ -1,5 +1,5 @@
 {
-  "$comment": "출처 목록. 모든 수치(data/indicators.json)는 이 목록의 id 하나를 가리켜야 한다. primaryChecked=false 인 출처는 원문(보도자료·PDF)과 아직 대조하지 않았고 언론 보도(via)로만 확인한 것이다. 원문과 대조하면 true 로 바꾸고 primaryUrl 을 원문 주소로 채운다.",
+  "$comment": "출처 목록. 모든 수치(data/indicators.json)는 이 목록의 id 하나를 가리켜야 한다. primaryChecked=true 는 원문(보도자료·통계 원자료)을 직접 읽어 대조했다는 뜻이다. false 인 출처는 언론 보도나 재배포본(via)으로만 확인한 것이다. 원문과 대조하면 true 로 바꾸고 primaryUrl 을 원문 주소로 채운다.",
   "sources": [
     {
       "id": "nds-nk-indicators-2025",
@@ -7,10 +7,10 @@
       "title": "2025 북한의 주요통계지표",
       "published": "2025-12-23",
       "referencePeriod": "주로 2024년",
-      "primaryUrl": "https://kosis.kr/bukhan/",
-      "via": "https://www.twig24.com/news/2025/12/24/20251224006003",
-      "primaryChecked": false,
-      "notes": "북한 수치는 한국은행·국제기구 추정치를 모아 엮은 것이다. 남한 수치는 같은 자료의 비교값이다."
+      "primaryUrl": "https://mods.go.kr/board.es?act=view&bid=11825&list_no=442558&mainXml=Y&mid=a10301010000",
+      "via": "https://mods.go.kr/boardDownload.es?bid=11825&list_no=442558&seq=2",
+      "primaryChecked": true,
+      "notes": "국가데이터처 보도자료 원문과 대조했다. 북한 수치는 한국은행·관계기관 추정치를 모은 것이고, 남한 가격을 적용해 낸 값이 많아 직접 비교에는 한계가 있다고 자료가 밝힌다. 북한 수출입은 KOTRA, 남한은 한국무역협회 자료다."
     },
     {
       "id": "bok-nk-growth-2025",
@@ -66,6 +66,39 @@
       "via": "https://api.worldbank.org/v2/",
       "primaryChecked": true,
       "notes": "scripts/fetch-worldbank.mjs 가 받아 data/worldbank.json 에 기록한다. 북한(PRK)은 비어 있는 지표가 많다."
+    },
+    {
+      "id": "celestrak-satcat-boxscore",
+      "publisher": "CelesTrak",
+      "title": "SATCAT Boxscore (나라별 궤도 물체 집계)",
+      "published": "2026-12-19",
+      "referencePeriod": "2026-12-19 기준",
+      "primaryUrl": "https://celestrak.org/satcat/boxscore.php",
+      "via": "https://celestrak.org/satcat/boxscore.php",
+      "primaryChecked": true,
+      "notes": "미 우주군 공개 목록을 바탕으로 한 소유국별 집계다. 소유 코드 SKOR(남한), NKOR(북한). 개별 위성 목록은 싣지 않고 수만 쓴다. scripts/fetch-celestrak.mjs 가 satcat.csv 로 같은 수를 다시 센다."
+    },
+    {
+      "id": "wdi-mobile-subscriptions",
+      "publisher": "World Bank(ITU 자료)",
+      "title": "Mobile cellular subscriptions (per 100 people), IT.CEL.SETS.P2",
+      "published": "2025",
+      "referencePeriod": "2022년",
+      "primaryUrl": "https://data.worldbank.org/indicator/IT.CEL.SETS.P2",
+      "via": "https://fred.stlouisfed.org/data/ITCELSETSP2PRK",
+      "primaryChecked": false,
+      "notes": "World Bank WDI 값을 FRED 재배포본으로 확인했다(북: ITCELSETSP2PRK, 남: ITCELSETSP2KOR). World Bank 자동 수집(scripts/fetch-worldbank.mjs)이 돌면 원값으로 대조된다."
+    },
+    {
+      "id": "kosis-nk-coal-reserves",
+      "publisher": "국가데이터처 북한통계(KOSIS)",
+      "title": "북한 석탄 매장량 분석",
+      "published": "날짜 표기 없음",
+      "referencePeriod": "북한 발표(2002년 무렵)",
+      "primaryUrl": "https://kosis.kr/bukhan/files/anals/ANL012/ANL012_TNT004.htm",
+      "via": "https://kosis.kr/bukhan/files/anals/ANL012/ANL012_TNT004.htm",
+      "primaryChecked": true,
+      "notes": "북한이 스스로 발표한 매장량을 옮긴 것이다(『천리마』 2002년 9월호, 『북한연감』 2004). 검증된 값이 아니고 오래된 수치다."
     }
   ]
 }
