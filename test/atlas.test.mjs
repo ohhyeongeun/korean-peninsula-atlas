@@ -251,3 +251,42 @@ test('데모 페이지에 GIBS 출처 표기가 들어 있다', () => {
   assert.ok(html.includes("NASA's Global Imagery Browse Services (GIBS)"));
   assert.ok(html.includes('id="map-section"'));
 });
+
+// ---- 0.3.0: 위성지도 위 지표 패널, 참고 겹침 ----
+
+test('screenPoint: 경위도를 화면 픽셀로 바꾼다', () => {
+  const bbox = { west: 120, east: 130, south: 35, north: 40 };
+  assert.deepEqual(A.screenPoint(bbox, 1000, 500, 125, 37.5), { x: 500, y: 250 });
+  assert.deepEqual(A.screenPoint(bbox, 1000, 500, 120, 40), { x: 0, y: 0 });
+});
+
+test('mapSummary: 요약은 대표 지표, 분류를 고르면 그 분류 최신값만', () => {
+  const s = A.mapSummary(indicators.records, '요약', 'south');
+  assert.ok(s.length >= 6);
+  assert.ok(s.every((x) => A.MAP_HEADLINE.includes(indicators.records.find((r) => r.id === x.id).indicator)));
+  const pop = s.find((x) => x.label === '인구');
+  assert.equal(pop.value, 5175.1);
+  const n = A.mapSummary(indicators.records, '우주', 'north');
+  assert.deepEqual(n.map((x) => x.value), [1, 2]);
+  assert.equal(A.mapSummary(indicators.records, '에너지·자원', 'north', 3).length, 3);
+  // 북한만 있는 석탄 매장량은 남한 패널에 나오지 않는다
+  assert.ok(!A.mapSummary(indicators.records, '에너지·자원', 'south').some((x) => x.id === 'nk-coal-reserves'));
+});
+
+test('위성지도 설정: 이름표 자리는 남북 두 개까지, 참고 겹침 id 형식 검사', () => {
+  const map = load('data/map.json');
+  assert.equal(map.regions.length, 2);
+  const bad = clone(map);
+  bad.regions.push({ side: 'north', title: 'x', lon: 1, lat: 1 });
+  bad.referenceLayers.push({ id: 'bad id', title: '' });
+  const errs = A.validateMapConfig(bad);
+  assert.ok(errs.some((e) => e.includes('regions')));
+  assert.ok(errs.some((e) => e.includes('referenceLayers')));
+});
+
+test('mapSummary: 최신 연도에 그쪽 값이 없으면 그 전 연도 값을 쓴다', () => {
+  const south = A.mapSummary(indicators.records, '요약', 'south');
+  const trade = south.find((x) => x.label === '대외무역 총액');
+  assert.equal(trade.year, 2024);
+  assert.equal(trade.value, 13154);
+});
