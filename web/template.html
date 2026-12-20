@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>한반도 국가정보 아틀라스</title>
-<meta name="claude:search" content="남북한 국가 단위 공개 통계를 출처와 기준 연도와 함께 나란히 비교하고 NASA 위성 영상으로 한반도를 보는 페이지. 인구, 국민소득, 수출입, 에너지·자원, 물류, 통신, 궤도 위 위성 수, 외교, 국방 집계 지표를 막대로 비교하고 CSV로 가져갈 수 있다. 북한 통계 비교표, 남북 비교 대시보드, 한반도 위성지도.">
+<meta name="claude:search" content="남북한 국가 단위 공개 통계를 출처와 기준 연도와 함께 나란히 비교하고, NASA 위성 영상 위에 남북 지표 패널과 국경·지명을 겹쳐 한반도를 보는 페이지. 인구, 국민소득, 수출입, 에너지·자원, 물류, 통신, 궤도 위 위성 수, 외교, 국방 집계 지표를 막대로 비교하고 CSV로 가져갈 수 있다. 북한 통계 비교표, 남북 비교 대시보드, 한반도 위성지도.">
 <style>
   :root {
     --bg: #f6f7f9; --panel: #ffffff; --ink: #16202b; --muted: #5b6876; --line: #dde3ea;
@@ -71,6 +71,15 @@
     padding: 2px 8px; font-size: .8rem; }
   select, input[type="date"] { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: inherit; }
   button.zoom { width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: inherit; font-size: 1.1rem; cursor: pointer; }
+  .map img.ref { pointer-events: none; }
+  .map-info { position: absolute; width: 230px; max-height: 70%; overflow: auto; background: rgba(10, 16, 24, .82); color: #e6edf3;
+    border-radius: 10px; padding: 8px 10px; font-size: .8rem; line-height: 1.35; border-left: 4px solid; pointer-events: auto; }
+  .map-info.s { border-color: #6aa1ff; } .map-info.n { border-color: #ff8a70; }
+  .map-info h4 { margin: 0 0 4px; font-size: .92rem; }
+  .map-info dl { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; }
+  .map-info dt { color: #b7c3cf; } .map-info dd { margin: 0; text-align: right; font-weight: 600; white-space: nowrap; }
+  .map-info small { color: #9aa7b4; font-weight: 400; }
+  .map-legend { position: absolute; left: 12px; top: 10px; background: rgba(10, 16, 24, .7); color: #e6edf3; border-radius: 6px; padding: 2px 8px; font-size: .78rem; }
 </style>
 </head>
 <body>
@@ -103,13 +112,21 @@
       <button class="zoom" id="map-out" type="button" aria-label="축소">−</button>
       <div id="map-views" style="display:flex;flex-wrap:wrap;gap:6px"></div>
     </div>
+    <div class="toolbar">
+      <label class="toggle"><input id="map-info-on" type="checkbox" checked> 지도에 남북 지표 함께 보기</label>
+      <select id="map-cat" aria-label="지도에 띄울 지표 분류"></select>
+      <span id="map-refs" style="display:inline-flex;flex-wrap:wrap;gap:10px"></span>
+    </div>
     <div id="map" class="map" tabindex="0" role="img" aria-label="한반도 위성 영상. 끌어서 옮기고, 휠·+/− 버튼·키보드 화살표와 +/− 키로 움직입니다.">
       <img id="map-img" alt="">
+      <div id="map-refimgs"></div>
+      <div id="map-panels"></div>
+      <div id="map-legend" class="map-legend" hidden></div>
       <div id="map-load" class="map-load" hidden>불러오는 중</div>
       <div id="map-msg" class="map-msg" hidden></div>
     </div>
     <p class="note" id="map-attr"></p>
-    <p class="note">날짜별 영상은 그날 구름이 그대로 보이고, 위성이 지나가지 않은 띠는 비어 있을 수 있어요. 흐리면 날짜를 바꾸거나 '구름 없는 합성 영상'을 골라 보세요. 영상만 보여 주고, 시설·부대·사람 표시는 넣지 않습니다.</p>
+    <p class="note">날짜별 영상은 그날 구름이 그대로 보이고, 위성이 지나가지 않은 띠는 비어 있을 수 있어요. 흐리면 날짜를 바꾸거나 '구름 없는 합성 영상'을 골라 보세요. 지도 위 패널은 나라 전체 집계값이고 기준 연도를 괄호에 적었어요. 시설·부대·사람 표시는 넣지 않습니다.</p>
   </section>
 
   <section id="wb-section" hidden>
@@ -278,7 +295,47 @@
     const layerSel = document.getElementById('map-layer');
     const dateIn = document.getElementById('map-date');
     const yesterday = new Date(Date.now() - 36 * 3600 * 1000).toISOString().slice(0, 10);
-    const st = { layer: M.layers[0], view: Object.assign({}, M.views[0]), date: yesterday, dx: 0, dy: 0, k: 1, timer: 0 };
+    const st = { layer: M.layers[0], view: Object.assign({}, M.views[0]), date: yesterday, dx: 0, dy: 0, k: 1, timer: 0,
+      shown: null, cat: '요약', info: true };
+    const refBox = document.getElementById('map-refimgs');
+    const panelsBox = document.getElementById('map-panels');
+    const legend = document.getElementById('map-legend');
+    const refs = (M.referenceLayers || []).map((l) => {
+      const im = el('img', { class: 'ref', alt: '' });
+      im.hidden = !l.default;
+      refBox.appendChild(im);
+      const cb = el('input', { type: 'checkbox' });
+      cb.checked = !!l.default;
+      cb.addEventListener('change', () => { im.hidden = !cb.checked; load(); });
+      document.getElementById('map-refs').appendChild(el('label', { class: 'toggle' }, [cb, document.createTextNode(' ' + l.title)]));
+      return { layer: l, img: im, cb: cb };
+    });
+    const catSel = document.getElementById('map-cat');
+    ['요약'].concat(A.CATEGORIES).forEach((c) => catSel.appendChild(el('option', { value: c, text: c === '요약' ? '요약(대표 지표)' : c })));
+    catSel.addEventListener('change', () => { st.cat = catSel.value; buildPanels(); paint(); });
+    document.getElementById('map-info-on').addEventListener('change', (e) => { st.info = e.target.checked; buildPanels(); paint(); });
+
+    const panels = [];
+    function buildPanels() {
+      panelsBox.textContent = ''; panels.length = 0;
+      legend.hidden = !st.info;
+      if (!st.info) return;
+      legend.textContent = (st.cat === '요약' ? '대표 지표' : st.cat) + ' · 나라 전체 집계, 괄호는 기준 연도';
+      (M.regions || []).forEach((r) => {
+        const rows = A.mapSummary(D.indicators.records, st.cat, r.side, 8);
+        const dl = el('dl');
+        if (!rows.length) dl.appendChild(el('dt', { text: '이 분류에는 자료가 없어요' }));
+        rows.forEach((x) => {
+          dl.appendChild(el('dt', { text: x.label }));
+          const dd = el('dd', { text: A.formatNumber(x.value) + ' ' + x.unit + ' ' });
+          dd.appendChild(el('small', { text: '(' + x.year + (x.estimate ? ', 추정' : '') + ')' }));
+          dl.appendChild(dd);
+        });
+        const box = el('div', { class: 'map-info ' + (r.side === 'south' ? 's' : 'n') }, [el('h4', { text: r.title }), dl]);
+        panelsBox.appendChild(box);
+        panels.push({ region: r, node: box });
+      });
+    }
 
     document.getElementById('map-attr').textContent = '영상: NASA GIBS. ' + M.attribution;
     document.getElementById('map-attr').appendChild(document.createTextNode(' '));
@@ -299,7 +356,23 @@
       const scale = Math.min(dpr, 2400 / w);
       return { w, h, pw: Math.round(w * scale), ph: Math.round(h * scale) };
     }
-    function paint() { img.style.transform = 'translate(' + st.dx + 'px,' + st.dy + 'px) scale(' + st.k + ')'; }
+    function paint() {
+      const t = 'translate(' + st.dx + 'px,' + st.dy + 'px) scale(' + st.k + ')';
+      img.style.transform = t;
+      refs.forEach((r) => { r.img.style.transform = t; });
+      if (!st.shown) return;
+      const z = size();
+      panels.forEach((p) => {
+        const pt = A.screenPoint(st.shown, z.w, z.h, p.region.lon, p.region.lat);
+        const x = z.w / 2 + (pt.x - z.w / 2) * st.k + st.dx;
+        const y = z.h / 2 + (pt.y - z.h / 2) * st.k + st.dy;
+        const pw = 230, ph = Math.min(z.h * 0.7, (p.node.offsetHeight || 180));
+        const left = Math.max(6, Math.min(z.w - pw - 6, x - pw / 2));
+        const top = Math.max(34, Math.min(z.h - ph - 6, y - ph / 2));
+        p.node.style.left = left.toFixed(0) + 'px';
+        p.node.style.top = top.toFixed(0) + 'px';
+      });
+    }
     function showMsg(nodes) { msg.textContent = ''; nodes.forEach((n) => msg.appendChild(n)); msg.hidden = false; }
 
     function load() {
@@ -308,14 +381,19 @@
       const bbox = A.mapBbox(st.view, z.w, z.h);
       st.view.lat = (bbox.south + bbox.north) / 2;
       const url = A.gibsUrl(M.endpoint, st.layer, bbox, z.pw, z.ph, st.date);
-      if (img.getAttribute('src') === url) { st.dx = st.dy = 0; st.k = 1; paint(); return; }
+      st.pending = bbox;
+      if (!st.shown) st.shown = bbox;
+      refs.forEach((r) => {
+        if (r.cb.checked) r.img.setAttribute('src', A.gibsUrl(M.endpoint, r.layer, bbox, z.pw, z.ph, st.date));
+      });
+      if (img.getAttribute('src') === url) { st.shown = bbox; st.dx = st.dy = 0; st.k = 1; paint(); return; }
       loading.hidden = false;
       img.setAttribute('src', url);
       img.setAttribute('alt', st.layer.title + ' 영상, 경도 ' + bbox.west.toFixed(1) + '~' + bbox.east.toFixed(1) + '도');
     }
-    img.addEventListener('load', () => { loading.hidden = true; msg.hidden = true; st.dx = st.dy = 0; st.k = 1; paint(); });
+    img.addEventListener('load', () => { loading.hidden = true; msg.hidden = true; st.shown = st.pending; st.dx = st.dy = 0; st.k = 1; paint(); });
     img.addEventListener('error', () => {
-      loading.hidden = true; st.dx = st.dy = 0; st.k = 1; paint();
+      loading.hidden = true; st.shown = st.pending; st.dx = st.dy = 0; st.k = 1; paint();
       showMsg([
         document.createTextNode('위성 영상을 불러오지 못했어요. 이 화면이 바깥 이미지를 막고 있을 수 있어요(Claude 안 미리보기 등). 저장소의 docs/index.html 을 내려받아 열거나 GitHub Pages 주소로 열면 보여요. '),
         safeLink(img.getAttribute('src') || M.termsUrl, '영상만 새 창에서 열기')
@@ -364,6 +442,7 @@
     dateIn.addEventListener('change', () => { if (/^\d{4}-\d{2}-\d{2}$/.test(dateIn.value)) { st.date = dateIn.value; load(); } });
     let rt = 0;
     window.addEventListener && window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(load, 300); });
+    buildPanels();
     load();
   }
 

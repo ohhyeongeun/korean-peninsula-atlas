@@ -325,6 +325,38 @@
     return endpoint + '?' + p.map((kv) => kv[0] + '=' + encodeURIComponent(kv[1])).join('&');
   }
 
+  // 화면(이미지) 위의 픽셀 위치. bbox 는 mapBbox 결과.
+  function screenPoint(bbox, width, height, lon, lat) {
+    return {
+      x: round((lon - bbox.west) / (bbox.east - bbox.west) * width, 2),
+      y: round((bbox.north - lat) / (bbox.north - bbox.south) * height, 2)
+    };
+  }
+
+  // 지도 위 '요약'에 띄울 대표 지표
+  const MAP_HEADLINE = ['population', 'gni-per-capita', 'trade-total', 'power-generation',
+    'railway-length', 'mobile-subscriptions', 'space-payloads-on-orbit', 'military-personnel'];
+
+  // 지도 위 패널용: 한쪽(south|north)의 최신 값 목록. 그쪽 값이 있는 레코드 중 가장 최근 것을 고른다.
+  // category 가 '요약'이면 대표 지표만.
+  function mapSummary(records, category, side, limit) {
+    let rows = latestByIndicator(records.filter((r) => r[side]));
+    if (!category || category === '요약') {
+      rows = MAP_HEADLINE.map((ind) => rows.find((r) => r.indicator === ind)).filter(Boolean);
+    } else {
+      rows = filterRecords(rows, { category });
+    }
+    const out = [];
+    for (const r of rows) {
+      const v = r[side];
+      if (!v) continue;
+      out.push({ id: r.id, label: r.label, value: v.value, unit: r.unit, year: sideYear(r, side),
+        estimate: !!v.estimate, source: v.source, comparison: compare(r).text });
+      if (limit && out.length >= limit) break;
+    }
+    return out;
+  }
+
   function validateMapConfig(cfg) {
     const errors = [];
     if (!cfg || !isHttpsUrl(cfg.endpoint)) errors.push('map: endpoint 는 https 주소여야 합니다');
@@ -335,6 +367,18 @@
     layers.forEach((l, i) => {
       if (!l || typeof l.id !== 'string' || !/^[A-Za-z0-9_]+$/.test(l.id)) errors.push('map.layers[' + i + ']: id 형식이 올바르지 않습니다');
       if (!l || typeof l.title !== 'string' || !l.title.trim()) errors.push('map.layers[' + i + ']: title 이 비어 있습니다');
+    });
+    ((cfg && cfg.referenceLayers) || []).forEach((l, i) => {
+      if (!l || typeof l.id !== 'string' || !/^[A-Za-z0-9_]+$/.test(l.id)) errors.push('map.referenceLayers[' + i + ']: id 형식이 올바르지 않습니다');
+      if (!l || typeof l.title !== 'string' || !l.title.trim()) errors.push('map.referenceLayers[' + i + ']: title 이 비어 있습니다');
+    });
+    // 나라 이름표 자리(한 나라에 하나). 시설 위치가 아니다.
+    const regions = (cfg && cfg.regions) || [];
+    if (regions.length > 2) errors.push('map: regions 는 남한·북한 두 개까지만 둡니다');
+    regions.forEach((r, i) => {
+      const ok = r && (r.side === 'south' || r.side === 'north') && typeof r.title === 'string' &&
+        [r.lon, r.lat].every((x) => typeof x === 'number' && Number.isFinite(x));
+      if (!ok) errors.push('map.regions[' + i + ']: side(south|north), title, lon, lat 이 필요합니다');
     });
     const views = (cfg && cfg.views) || [];
     if (!views.length) errors.push('map: views 가 비어 있습니다');
@@ -366,6 +410,9 @@
     countSatcat,
     mapBbox,
     gibsUrl,
-    validateMapConfig
+    validateMapConfig,
+    screenPoint,
+    mapSummary,
+    MAP_HEADLINE
   };
 }));

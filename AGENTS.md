@@ -60,6 +60,7 @@ npm run check              # 검증 + 빌드 최신 여부 + 시험 전부
 - 영상은 이용 조건이 공개 사용을 허락한 곳만 씁니다(지금은 NASA GIBS). 상용 지도 타일(Google, 상용 위성 업체 등)은 넣지 않습니다.
 - layer 를 추가하면 CI 의 `map-layers` 작업(`node scripts/check-map-layers.mjs`)이 GIBS 목록과 대조합니다. 결과를 꼭 확인합니다.
 - `views`에는 화면 보기 범위만 둡니다. 시설·부대·사람을 가리키는 표식은 넣지 않습니다(검증이 막음).
+- `referenceLayers`는 GIBS 참고 겹침(국경·해안선·지명)만, `regions`는 남한·북한 이름표 자리 두 개만 둡니다. 지도 위 패널 값은 `mapSummary`가 indicators.json 에서 고릅니다.
 
 ### 우주 (`space-*` 레코드)
 

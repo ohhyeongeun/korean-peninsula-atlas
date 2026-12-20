@@ -19,12 +19,13 @@ async function main() {
   const cfg = JSON.parse(readFileSync(path.join(root, 'data', 'map.json'), 'utf8'));
   const res = await fetch(cfg.capabilitiesUrl, { headers: { 'User-Agent': 'korean-peninsula-atlas' } });
   if (!res.ok) throw new Error('GetCapabilities: HTTP ' + res.status);
-  const missing = missingLayers(await res.text(), cfg.layers.map((l) => l.id));
+  const ids = cfg.layers.concat(cfg.referenceLayers || []).map((l) => l.id);
+  const missing = missingLayers(await res.text(), ids);
   if (missing.length) {
     console.error('✗ GIBS 에 없는 layer: ' + missing.join(', '));
     process.exit(1);
   }
-  console.log('✓ layer ' + cfg.layers.length + '개 모두 GIBS 에 있음');
+  console.log('✓ layer ' + ids.length + '개 모두 GIBS 에 있음');
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
