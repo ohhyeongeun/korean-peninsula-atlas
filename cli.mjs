@@ -27,12 +27,12 @@ const fmtSide = (r, side) => r[side]
 const [cmd = 'list', arg] = process.argv.slice(2);
 
 if (cmd === 'validate') {
-  const errors = atlas.validate(indicators, sources);
+  const errors = atlas.validate(indicators, sources).concat(atlas.validateMapConfig(load('map.json')));
   if (errors.length) {
     errors.forEach((e) => console.error('✗ ' + e));
     process.exit(1);
   }
-  console.log('✓ 레코드 ' + indicators.records.length + '개, 출처 ' + sources.sources.length + '곳 검증 통과');
+  console.log('✓ 레코드 ' + indicators.records.length + '개, 출처 ' + sources.sources.length + '곳, 위성 영상 설정 검증 통과');
 } else if (cmd === 'list') {
   const rows = atlas.filterRecords(atlas.latestByIndicator(indicators.records), { category: arg });
   for (const r of rows) {

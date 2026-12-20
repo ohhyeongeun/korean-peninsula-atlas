@@ -1,15 +1,19 @@
 {
   "name": "korean-peninsula-atlas",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "남북한 국가 단위 공개 통계를 출처·기준 시점과 함께 비교하는 오픈소스 OSINT 도구",
   "license": "MIT",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "test": "node --test test/*.test.mjs",
     "validate": "node cli.mjs validate",
     "build": "node build.mjs",
     "check": "node cli.mjs validate && node build.mjs --check && node --test test/*.test.mjs",
-    "fetch:worldbank": "node scripts/fetch-worldbank.mjs"
+    "fetch:worldbank": "node scripts/fetch-worldbank.mjs",
+    "fetch:celestrak": "node scripts/fetch-celestrak.mjs",
+    "check:map": "node scripts/check-map-layers.mjs"
   }
 }

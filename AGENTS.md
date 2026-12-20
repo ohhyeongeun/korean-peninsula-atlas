@@ -32,7 +32,7 @@ npm run check              # 검증 + 빌드 최신 여부 + 시험 전부
 {
   "id": "gni-per-capita-2025",          // 지표-연도, 소문자·숫자·하이픈
   "indicator": "gni-per-capita",        // 같은 지표의 여러 연도는 같은 indicator
-  "category": "경제",                    // 인구·사회 | 경제 | 대외무역 | 국토·환경 | 국방(집계)
+  "category": "경제",                    // src/atlas.js 의 CATEGORIES 중 하나 (인구·사회, 경제, 대외무역, 에너지·자원, 물류·교통, 통신, 우주, 외교·국제, 국토·환경, 국방(집계))
   "label": "1인당 국민총소득",
   "unit": "만 원",                       // %, 만 명, 조 원, 억 달러, ㎢ 등. 남북 같은 단위로 맞춘다
   "year": 2025,                          // 기준 연도(발표 연도 아님)
@@ -55,12 +55,24 @@ npm run check              # 검증 + 빌드 최신 여부 + 시험 전부
 - `primaryChecked`: 기관 원문을 직접 읽고 값을 대조했으면 `true`. 언론 보도로만 확인했으면 `false`.
 - 확인하지 않은 값을 `true`로 표시하지 않습니다. 모르면 `false`로 두고 PR 본문에 적습니다.
 
+### 위성지도 (`data/map.json`)
+
+- 영상은 이용 조건이 공개 사용을 허락한 곳만 씁니다(지금은 NASA GIBS). 상용 지도 타일(Google, 상용 위성 업체 등)은 넣지 않습니다.
+- layer 를 추가하면 CI 의 `map-layers` 작업(`node scripts/check-map-layers.mjs`)이 GIBS 목록과 대조합니다. 결과를 꼭 확인합니다.
+- `views`에는 화면 보기 범위만 둡니다. 시설·부대·사람을 가리키는 표식은 넣지 않습니다(검증이 막음).
+
+### 우주 (`space-*` 레코드)
+
+- `node scripts/fetch-celestrak.mjs --write`가 개수만 고칩니다. 개별 위성 이름·번호·궤도는 어디에도 저장하지 않습니다.
+- 갱신하면 `celestrak-satcat-boxscore` 출처의 `published`·`referencePeriod`와 레코드 `notes`의 기준일을 맞춥니다.
+
 ## 4. 좋은 첫 작업 (우선순위 순)
 
 1. **원문 대조:** `primaryChecked: false` 인 출처를 기관 원문과 맞춰 보고, 값이 다르면 고치고, `primaryUrl`을 원문 주소로 바꿉니다.
 2. **2024 국방백서:** 나오면 `mnd-whitepaper-2024` 출처와 2024년 레코드를 추가합니다(2022 레코드는 지우지 않음).
 3. **남한 2025 실질 성장률:** 한국은행 국민계정 발표로 `real-gdp-growth-2025.south`를 채웁니다.
-4. **새 지표:** 국가데이터처 「북한의 주요통계지표」의 발전설비용량·발전전력량·곡물 생산량·철도 연장·도로 연장 등.
+4. **새 지표:** 국가데이터처 「북한의 주요통계지표」의 곡물·쌀 생산량, 화학비료, 원목 생산량 등(발전·광물·철도·항만·선박·수출입은 0.2.0에 들어감).
+4-1. **국방 보강:** 국방백서 원문 PDF로 전차·장갑차·병력 구성 같은 총량 지표를 출처와 함께 추가(위치·부대 배치는 넣지 않음).
 5. **World Bank 지표 추가:** `data/worldbank-indicators.json`에 코드만 넣으면 수집기가 받아 옵니다.
 6. **시각화:** 시계열이 두 해 이상인 지표에 작은 꺾은선 그래프(외부 라이브러리 없이 SVG).
 
@@ -75,7 +87,8 @@ npm run check              # 검증 + 빌드 최신 여부 + 시험 전부
 ## 6. 네트워크가 막힌 환경
 
 `scripts/fetch-worldbank.mjs`는 `api.worldbank.org`에 접속합니다. 접속이 막혀 있으면 로컬에서 돌리지 말고
-GitHub Actions의 "World Bank 지표 새로 받기" 워크플로를 수동 실행(workflow_dispatch)하면 `bot/worldbank-refresh` 브랜치에 결과가 올라옵니다.
+GitHub Actions의 "공개 자료 새로 받기 (World Bank, CelesTrak)" 워크플로를 수동 실행(workflow_dispatch)하면 `bot/worldbank-refresh` 브랜치에 결과가 올라옵니다.
+`celestrak.org`, `gibs.earthdata.nasa.gov`도 같은 식으로 Actions 에서 확인합니다.
 시험은 `test/fixtures/`의 가짜 응답으로 돌아가므로 네트워크가 없어도 통과합니다.
 
 ## 7. 커밋·PR

@@ -1,14 +1,69 @@
 {
   "$comment": "scripts/fetch-worldbank.mjs 가 받아 올 World Bank WDI 지표 목록. 코드는 https://data.worldbank.org/indicator 에서 찾는다.",
-  "countries": ["KOR", "PRK"],
+  "countries": [
+    "KOR",
+    "PRK"
+  ],
   "indicators": [
-    { "code": "SP.POP.TOTL", "label": "인구", "unit": "명", "category": "인구·사회" },
-    { "code": "SP.DYN.LE00.IN", "label": "기대수명(전체)", "unit": "세", "category": "인구·사회" },
-    { "code": "SP.DYN.TFRT.IN", "label": "합계출산율", "unit": "명", "category": "인구·사회" },
-    { "code": "SP.DYN.IMRT.IN", "label": "영아사망률(출생 1,000명당)", "unit": "명", "category": "인구·사회" },
-    { "code": "SP.URB.TOTL.IN.ZS", "label": "도시 인구 비중", "unit": "%", "category": "인구·사회" },
-    { "code": "AG.SRF.TOTL.K2", "label": "표면적", "unit": "㎢", "category": "국토·환경" },
-    { "code": "AG.LND.FRST.ZS", "label": "산림 비중", "unit": "%", "category": "국토·환경" },
-    { "code": "EG.ELC.ACCS.ZS", "label": "전기 이용 인구 비중", "unit": "%", "category": "국토·환경" }
+    {
+      "code": "SP.POP.TOTL",
+      "label": "인구",
+      "unit": "명",
+      "category": "인구·사회"
+    },
+    {
+      "code": "SP.DYN.LE00.IN",
+      "label": "기대수명(전체)",
+      "unit": "세",
+      "category": "인구·사회"
+    },
+    {
+      "code": "SP.DYN.TFRT.IN",
+      "label": "합계출산율",
+      "unit": "명",
+      "category": "인구·사회"
+    },
+    {
+      "code": "SP.DYN.IMRT.IN",
+      "label": "영아사망률(출생 1,000명당)",
+      "unit": "명",
+      "category": "인구·사회"
+    },
+    {
+      "code": "SP.URB.TOTL.IN.ZS",
+      "label": "도시 인구 비중",
+      "unit": "%",
+      "category": "인구·사회"
+    },
+    {
+      "code": "AG.SRF.TOTL.K2",
+      "label": "표면적",
+      "unit": "㎢",
+      "category": "국토·환경"
+    },
+    {
+      "code": "AG.LND.FRST.ZS",
+      "label": "산림 비중",
+      "unit": "%",
+      "category": "국토·환경"
+    },
+    {
+      "code": "EG.ELC.ACCS.ZS",
+      "label": "전기 이용 인구 비중",
+      "unit": "%",
+      "category": "국토·환경"
+    },
+    {
+      "code": "IT.CEL.SETS.P2",
+      "label": "이동전화 가입(100명당)",
+      "unit": "건",
+      "category": "통신"
+    },
+    {
+      "code": "IT.NET.USER.ZS",
+      "label": "인터넷 이용 인구 비중",
+      "unit": "%",
+      "category": "통신"
+    }
   ]
 }

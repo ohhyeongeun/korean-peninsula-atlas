@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// web/template.html + src/atlas.js + data/*.json → docs/index.html (파일 하나로 열리는 데모)
+// web/template.html + src/atlas.js + data/*.json(indicators, sources, map, worldbank) → docs/index.html (파일 하나로 열리는 데모)
 // 사용: node build.mjs        (docs/index.html 를 다시 쓴다)
 //       node build.mjs --check (다시 만들 필요가 있으면 실패, CI 용)
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
@@ -16,6 +16,7 @@ export function build() {
   const data = {
     indicators: JSON.parse(read('data/indicators.json')),
     sources: JSON.parse(read('data/sources.json')),
+    map: JSON.parse(read('data/map.json')),
     worldbank: existsSync(path.join(root, 'data/worldbank.json')) ? JSON.parse(read('data/worldbank.json')) : null
   };
   const engine = read('src/atlas.js');
