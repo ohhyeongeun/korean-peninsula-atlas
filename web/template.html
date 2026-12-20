@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>한반도 국가정보 아틀라스</title>
+<meta name="claude:search" content="남북한 국가 단위 공개 통계를 출처와 기준 연도와 함께 나란히 비교하는 페이지. 인구, 국민소득, 무역, 국토 면적, 국방 집계 지표를 분류와 검색어로 골라 막대로 비교하고 CSV로 가져갈 수 있다. 북한 통계 비교표, 남북 비교 대시보드.">
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --ink: #16202b; --muted: #5b6876; --line: #dde3ea;
+    --south: #2f6fd1; --north: #c2452d; --accent: #0f766e; --warn: #9a6700; --chip: #eef2f6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --bg: #0f1419; --panel: #161d24; --ink: #e6edf3; --muted: #9aa7b4; --line: #26313c;
+      --south: #6aa1ff; --north: #ff8a70; --accent: #4fd1c5; --warn: #e3b341; --chip: #1f2a35; }
+  }
+  :root[data-theme="dark"] { --bg: #0f1419; --panel: #161d24; --ink: #e6edf3; --muted: #9aa7b4; --line: #26313c;
+    --south: #6aa1ff; --north: #ff8a70; --accent: #4fd1c5; --warn: #e3b341; --chip: #1f2a35; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    background: var(--bg); color: var(--ink); line-height: 1.5; }
+  header { padding: 28px 20px 12px; max-width: 1080px; margin: 0 auto; }
+  h1 { margin: 0 0 4px; font-size: 1.6rem; letter-spacing: -0.01em; }
+  .lede { margin: 0; color: var(--muted); }
+  main { max-width: 1080px; margin: 0 auto; padding: 0 20px 48px; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 16px 0; }
+  .chip { border: 1px solid var(--line); background: var(--chip); color: var(--ink); border-radius: 999px;
+    padding: 6px 12px; font: inherit; font-size: .9rem; cursor: pointer; }
+  .chip[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+  input[type="search"] { flex: 1 1 200px; min-width: 160px; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--panel); color: var(--ink); font: inherit; }
+  label.toggle { font-size: .9rem; color: var(--muted); display: inline-flex; gap: 6px; align-items: center; }
+  .legend { display: flex; gap: 16px; font-size: .85rem; color: var(--muted); margin-bottom: 8px; }
+  .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+  .legend .s::before { background: var(--south); } .legend .n::before { background: var(--north); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .card h3 { margin: 0; font-size: 1rem; }
+  .meta { font-size: .8rem; color: var(--muted); margin: 2px 0 10px; }
+  .row { display: grid; grid-template-columns: 2.2em 1fr; gap: 8px; align-items: center; margin: 6px 0; font-size: .9rem; }
+  .bar { position: relative; height: 22px; background: var(--chip); border-radius: 6px; overflow: hidden; }
+  .bar > i { position: absolute; inset: 0 auto 0 0; border-radius: 6px; }
+  .bar > b { position: absolute; left: 8px; top: 1px; font-weight: 600; font-size: .85rem; white-space: nowrap; }
+  .s i { background: color-mix(in srgb, var(--south) 35%, transparent); }
+  .n i { background: color-mix(in srgb, var(--north) 35%, transparent); }
+  .cmp { margin-top: 8px; font-weight: 600; color: var(--accent); }
+  .note { font-size: .8rem; color: var(--muted); margin-top: 6px; }
+  .badge { display: inline-block; font-size: .72rem; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--line); color: var(--muted); margin-left: 4px; }
+  .badge.warn { color: var(--warn); border-color: var(--warn); }
+  .src { font-size: .78rem; color: var(--muted); margin-top: 8px; }
+  .src a { color: inherit; }
+  section { margin-top: 32px; }
+  h2 { font-size: 1.15rem; margin: 0 0 10px; }
+  table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; font-size: .88rem; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  .scope { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; font-size: .9rem; }
+  .empty { color: var(--muted); padding: 20px 0; }
+  button.dl { border: 1px solid var(--accent); color: var(--accent); background: transparent; border-radius: 8px; padding: 6px 12px; font: inherit; cursor: pointer; }
+</style>
+</head>
+<body>
+<header>
+  <h1>한반도 국가정보 아틀라스</h1>
+  <p class="lede">남북한 국가 단위 공개 통계를 출처와 기준 연도를 붙여 나란히 봅니다. 북한 수치는 대부분 추정치예요.</p>
+</header>
+<main>
+  <div class="toolbar" role="group" aria-label="분류">
+    <div id="chips" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+  </div>
+  <div class="toolbar">
+    <input id="q" type="search" placeholder="지표 검색 (예: 인구, 무역, 잠수함)" aria-label="지표 검색">
+    <label class="toggle"><input id="all" type="checkbox"> 지난 연도 값도 보기</label>
+    <button class="dl" id="csv" type="button">CSV 내려받기</button>
+    <button class="dl" id="csvcopy" type="button">CSV 복사</button>
+    <span id="copymsg" class="note" role="status"></span>
+  </div>
+  <div class="legend"><span class="s">남한</span><span class="n">북한</span></div>
+  <div id="grid" class="grid" aria-live="polite"></div>
+
+  <section id="wb-section" hidden>
+    <h2>World Bank 자동 수집 지표</h2>
+    <p class="note" id="wb-note"></p>
+    <table><thead><tr><th>지표</th><th>남한</th><th>북한</th><th>비교</th></tr></thead><tbody id="wb"></tbody></table>
+  </section>
+
+  <section>
+    <h2>출처</h2>
+    <table><thead><tr><th>자료</th><th>발표</th><th>확인 상태</th></tr></thead><tbody id="sources"></tbody></table>
+  </section>
+
+  <section>
+    <h2>다루는 범위</h2>
+    <div class="scope">
+      국가 단위로 집계된 공개 통계만 싣습니다. 특정 개인, 특정 시설·부대의 위치나 좌표는 싣지 않고, 데이터 검증에서 그런 필드를 막습니다.
+      성장률처럼 %로 나온 지표는 배율 대신 차이(%p)로 비교합니다. 남북 정의나 기준 연도가 다르면 카드에 적어 둡니다.
+    </div>
+  </section>
+</main>
+<script>/*ATLAS_ENGINE*/</script>
+<script>/*ATLAS_DATA*/</script>
+<script>
+(function () {
+  'use strict';
+  const A = window.PeninsulaAtlas;
+  const D = window.ATLAS_DATA;
+  const srcById = new Map(D.sources.sources.map((s) => [s.id, s]));
+  const state = { category: '전체', query: '', all: false };
+
+  function el(tag, attrs, children) {
+    const n = document.createElement(tag);
+    if (attrs) for (const k of Object.keys(attrs)) {
+      if (k === 'text') n.textContent = attrs[k];
+      else if (k === 'class') n.className = attrs[k];
+      else n.setAttribute(k, attrs[k]);
+    }
+    (children || []).forEach((c) => c && n.appendChild(c));
+    return n;
+  }
+
+  function safeLink(url, text) {
+    try {
+      const u = new URL(url);
+      if (u.protocol !== 'https:') return el('span', { text: text });
+    } catch (e) { return el('span', { text: text }); }
+    return el('a', { href: url, target: '_blank', rel: 'noopener noreferrer', text: text });
+  }
+
+  function renderChips() {
+    const box = document.getElementById('chips');
+    box.textContent = '';
+    ['전체'].concat(A.CATEGORIES).forEach((c) => {
+      const b = el('button', { class: 'chip', type: 'button', 'aria-pressed': String(state.category === c), text: c });
+      b.addEventListener('click', () => { state.category = c; renderChips(); render(); });
+      box.appendChild(b);
+    });
+  }
+
+  function barRow(side, rec, max) {
+    const v = rec[side];
+    const label = side === 'south' ? '남' : '북';
+    const bar = el('div', { class: 'bar' });
+    if (v) {
+      const w = max > 0 ? Math.max(2, Math.abs(v.value) / max * 100) : 0;
+      const fill = el('i'); fill.style.width = w.toFixed(1) + '%';
+      bar.appendChild(fill);
+      let t = A.formatNumber(v.value) + ' ' + rec.unit;
+      if (A.sideYear(rec, side) !== rec.year) t += ' (' + A.sideYear(rec, side) + ')';
+      bar.appendChild(el('b', { text: t }));
+    } else {
+      bar.appendChild(el('b', { text: '자료 없음' }));
+    }
+    return el('div', { class: 'row ' + (side === 'south' ? 's' : 'n') }, [el('span', { text: label }), bar]);
+  }
+
+  function card(rec) {
+    const vals = ['south', 'north'].map((s) => rec[s] ? Math.abs(rec[s].value) : 0);
+    const max = Math.max.apply(null, vals);
+    const h = el('h3', { text: rec.label });
+    if (rec.north && rec.north.estimate) h.appendChild(el('span', { class: 'badge', text: '북 추정치' }));
+    const cmp = A.compare(rec);
+    const used = Array.from(new Set(['south', 'north'].filter((s) => rec[s]).map((s) => rec[s].source)));
+    const src = el('div', { class: 'src' }, [document.createTextNode('출처: ')]);
+    used.forEach((id, i) => {
+      const s = srcById.get(id);
+      if (i) src.appendChild(document.createTextNode(' · '));
+      src.appendChild(safeLink(s.primaryChecked ? s.primaryUrl : s.via, s.publisher + '「' + s.title + '」'));
+      if (!s.primaryChecked) src.appendChild(el('span', { class: 'badge warn', text: '원문 대조 전' }));
+    });
+    return el('article', { class: 'card' }, [
+      h,
+      el('div', { class: 'meta', text: rec.category + ' · 기준 ' + rec.year + '년' }),
+      barRow('south', rec, max),
+      barRow('north', rec, max),
+      el('div', { class: 'cmp', text: cmp.text }),
+      rec.notes ? el('div', { class: 'note', text: rec.notes }) : null,
+      src
+    ]);
+  }
+
+  function render() {
+    const base = state.all ? D.indicators.records.slice().sort((a, b) => a.indicator.localeCompare(b.indicator) || b.year - a.year)
+      : A.latestByIndicator(D.indicators.records);
+    const rows = A.filterRecords(base, { category: state.category, query: state.query });
+    const grid = document.getElementById('grid');
+    grid.textContent = '';
+    if (!rows.length) { grid.appendChild(el('div', { class: 'empty', text: '맞는 지표가 없어요.' })); return; }
+    rows.forEach((r) => grid.appendChild(card(r)));
+  }
+
+  function renderSources() {
+    const tb = document.getElementById('sources');
+    D.sources.sources.forEach((s) => {
+      const name = el('td', null, [safeLink(s.primaryUrl, s.publisher + '「' + s.title + '」')]);
+      const status = s.primaryChecked ? el('td', { text: '원문 확인' })
+        : el('td', null, [document.createTextNode('보도로 확인, 원문 대조 전 '), safeLink(s.via, '(확인한 보도)')]);
+      tb.appendChild(el('tr', null, [name, el('td', { text: s.published }), status]));
+    });
+  }
+
+  function renderWorldBank() {
+    const wb = D.worldbank;
+    if (!wb || !Array.isArray(wb.indicators)) return;
+    document.getElementById('wb-section').hidden = false;
+    document.getElementById('wb-note').textContent = 'World Bank API에서 ' + wb.fetchedAt + '에 받은 값입니다. 괄호는 기준 연도예요.';
+    const tb = document.getElementById('wb');
+    wb.indicators.forEach((ind) => {
+      const fmt = (v) => v ? A.formatNumber(v.value) + ' ' + ind.unit + ' (' + v.year + ')' : '자료 없음';
+      const rec = { unit: ind.unit, year: 0, south: ind.south && { value: ind.south.value, year: ind.south.year },
+        north: ind.north && { value: ind.north.value, year: ind.north.year } };
+      tb.appendChild(el('tr', null, [
+        el('td', null, [safeLink(ind.url, ind.label)]),
+        el('td', { text: fmt(ind.south) }), el('td', { text: fmt(ind.north) }),
+        el('td', { text: A.compare(rec).text })
+      ]));
+    });
+  }
+
+  document.getElementById('q').addEventListener('input', (e) => { state.query = e.target.value; render(); });
+  document.getElementById('all').addEventListener('change', (e) => { state.all = e.target.checked; render(); });
+  document.getElementById('csv').addEventListener('click', () => {
+    const blob = new Blob(['\ufeff' + A.toCSV(D.indicators.records, D.sources)], { type: 'text/csv;charset=utf-8' });
+    const a = el('a', { href: URL.createObjectURL(blob), download: 'korean-peninsula-atlas.csv' });
+    document.body.appendChild(a); a.click(); a.remove();
+  });
+
+  document.getElementById('csvcopy').addEventListener('click', () => {
+    const msg = document.getElementById('copymsg');
+    const text = A.toCSV(D.indicators.records, D.sources);
+    Promise.resolve().then(() => navigator.clipboard.writeText(text))
+      .then(() => { msg.textContent = '복사했어요'; })
+      .catch(() => { msg.textContent = '이 화면에서는 복사가 막혀 있어요'; });
+  });
+
+  renderChips(); render(); renderSources(); renderWorldBank();
+})();
+</script>
+</body>
+</html>

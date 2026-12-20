@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: 데이터 검증
+        run: node cli.mjs validate
+      - name: 데모 페이지 빌드 확인
+        run: node build.mjs --check
+      - name: 자동 시험
+        run: node --test test/*.test.mjs
