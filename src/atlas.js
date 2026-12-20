@@ -1,0 +1,265 @@
+/*
+ * 한반도 국가정보 아틀라스: 순수 로직 (브라우저·Node 공용, 외부 의존성 없음)
+ * - 데이터 검증(출처·기준 연도·금지 필드)
+ * - 남북 비교(배율·차이)
+ * - 필터, 최신값 고르기, CSV 내보내기
+ * - World Bank API 응답 해석
+ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) {
+    module.exports = factory();
+  } else {
+    root.PeninsulaAtlas = factory();
+  }
+}(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  const CATEGORIES = ['인구·사회', '경제', '대외무역', '국토·환경', '국방(집계)'];
+
+  // 이 프로젝트는 국가 단위 집계 통계만 다룬다. 아래 키가 데이터 어디에든 나오면 검증에서 막는다.
+  const FORBIDDEN_KEYS = [
+    'lat', 'lon', 'lng', 'latitude', 'longitude', 'coordinates', 'coords', 'geometry', 'mgrs',
+    'person', 'personName', 'fullName', 'birthDate', 'address', 'phone', 'email',
+    'residentNumber', 'passport', 'photo', 'faceImage'
+  ];
+
+  const SIDES = ['south', 'north'];
+
+  function isPlainObject(v) {
+    return v !== null && typeof v === 'object' && !Array.isArray(v);
+  }
+
+  function findForbiddenKeys(value, path, out) {
+    if (Array.isArray(value)) {
+      value.forEach((v, i) => findForbiddenKeys(v, path + '[' + i + ']', out));
+    } else if (isPlainObject(value)) {
+      for (const key of Object.keys(value)) {
+        if (FORBIDDEN_KEYS.some((f) => f.toLowerCase() === key.toLowerCase())) {
+          out.push(path + '.' + key);
+        }
+        findForbiddenKeys(value[key], path + '.' + key, out);
+      }
+    }
+    return out;
+  }
+
+  function isHttpsUrl(s) {
+    if (typeof s !== 'string') return false;
+    try {
+      const u = new URL(s);
+      return u.protocol === 'https:';
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function validateSources(sourcesDoc) {
+    const errors = [];
+    const ids = new Set();
+    if (!sourcesDoc || !Array.isArray(sourcesDoc.sources)) {
+      return { errors: ['sources: "sources" 배열이 없습니다'], ids };
+    }
+    sourcesDoc.sources.forEach((s, i) => {
+      const where = 'sources[' + i + ']' + (s && s.id ? ' (' + s.id + ')' : '');
+      if (!s || typeof s.id !== 'string' || !/^[a-z0-9-]+$/.test(s.id)) {
+        errors.push(where + ': id 는 소문자·숫자·하이픈이어야 합니다');
+        return;
+      }
+      if (ids.has(s.id)) errors.push(where + ': id 가 중복됩니다');
+      ids.add(s.id);
+      for (const k of ['publisher', 'title', 'published']) {
+        if (typeof s[k] !== 'string' || !s[k].trim()) errors.push(where + ': ' + k + ' 가 비어 있습니다');
+      }
+      if (!isHttpsUrl(s.primaryUrl)) errors.push(where + ': primaryUrl 은 https 주소여야 합니다');
+      if (!isHttpsUrl(s.via)) errors.push(where + ': via 는 https 주소여야 합니다');
+      if (typeof s.primaryChecked !== 'boolean') errors.push(where + ': primaryChecked 는 true/false 여야 합니다');
+    });
+    findForbiddenKeys(sourcesDoc, 'sources', []).forEach((p) => errors.push(p + ': 개인정보·좌표 필드는 넣을 수 없습니다'));
+    return { errors, ids };
+  }
+
+  function validate(indicatorsDoc, sourcesDoc, options) {
+    const opts = options || {};
+    const maxYear = opts.maxYear || new Date().getFullYear() + 1;
+    const { errors, ids: sourceIds } = validateSources(sourcesDoc);
+
+    if (!indicatorsDoc || !Array.isArray(indicatorsDoc.records)) {
+      errors.push('indicators: "records" 배열이 없습니다');
+      return errors;
+    }
+    const seen = new Set();
+    indicatorsDoc.records.forEach((r, i) => {
+      const where = 'records[' + i + ']' + (r && r.id ? ' (' + r.id + ')' : '');
+      if (!r || typeof r.id !== 'string' || !/^[a-z0-9-]+$/.test(r.id)) {
+        errors.push(where + ': id 는 소문자·숫자·하이픈이어야 합니다');
+        return;
+      }
+      if (seen.has(r.id)) errors.push(where + ': id 가 중복됩니다');
+      seen.add(r.id);
+      if (typeof r.indicator !== 'string' || !/^[a-z0-9-]+$/.test(r.indicator)) {
+        errors.push(where + ': indicator 는 소문자·숫자·하이픈이어야 합니다');
+      }
+      if (!CATEGORIES.includes(r.category)) errors.push(where + ': category 는 ' + CATEGORIES.join(', ') + ' 중 하나여야 합니다');
+      if (typeof r.label !== 'string' || !r.label.trim()) errors.push(where + ': label 이 비어 있습니다');
+      if (typeof r.unit !== 'string' || !r.unit.trim()) errors.push(where + ': unit 이 비어 있습니다');
+      if (!Number.isInteger(r.year) || r.year < 1945 || r.year > maxYear) {
+        errors.push(where + ': year 는 1945~' + maxYear + ' 사이 정수여야 합니다');
+      }
+      let present = 0;
+      for (const side of SIDES) {
+        const v = r[side];
+        if (v === null) continue;
+        if (!isPlainObject(v)) {
+          errors.push(where + ': ' + side + ' 는 객체이거나 null 이어야 합니다');
+          continue;
+        }
+        present++;
+        if (typeof v.value !== 'number' || !Number.isFinite(v.value)) errors.push(where + ': ' + side + '.value 는 숫자여야 합니다');
+        if (!sourceIds.has(v.source)) errors.push(where + ': ' + side + '.source "' + v.source + '" 가 sources.json 에 없습니다');
+        if (v.year !== undefined && (!Number.isInteger(v.year) || v.year < 1945 || v.year > maxYear)) {
+          errors.push(where + ': ' + side + '.year 가 올바르지 않습니다');
+        }
+      }
+      if (present === 0) errors.push(where + ': south 와 north 가 둘 다 비어 있습니다');
+    });
+    findForbiddenKeys(indicatorsDoc, 'indicators', []).forEach((p) => errors.push(p + ': 개인정보·좌표 필드는 넣을 수 없습니다'));
+    return errors;
+  }
+
+  function sideYear(record, side) {
+    const v = record[side];
+    return v && Number.isInteger(v.year) ? v.year : record.year;
+  }
+
+  // 남/북 배율과 차이. 단위가 % 이면 배율 대신 차이(%p)를 주 지표로 쓴다.
+  function compare(record) {
+    const s = record.south ? record.south.value : null;
+    const n = record.north ? record.north.value : null;
+    const out = { south: s, north: n, ratio: null, diff: null, primary: null, text: '한쪽 값 없음' };
+    if (s === null || n === null) return out;
+    out.diff = round(s - n, 4);
+    if (n !== 0) out.ratio = round(s / n, 4);
+    if (record.unit === '%') {
+      out.primary = 'diff';
+      out.text = '남−북 ' + signed(round(s - n, 2)) + '%p';
+    } else if (out.ratio !== null) {
+      out.primary = 'ratio';
+      out.text = out.ratio >= 1
+        ? '남한이 북한의 ' + formatNumber(round(out.ratio, 1)) + '배'
+        : '북한이 남한의 ' + formatNumber(round(1 / out.ratio, 1)) + '배';
+    }
+    if (sideYear(record, 'south') !== sideYear(record, 'north')) {
+      out.text += ' (기준 연도 다름)';
+    }
+    return out;
+  }
+
+  function round(x, digits) {
+    const f = Math.pow(10, digits);
+    return Math.round(x * f) / f;
+  }
+
+  function signed(x) {
+    return (x > 0 ? '+' : '') + formatNumber(x);
+  }
+
+  function formatNumber(x) {
+    if (x === null || x === undefined || !Number.isFinite(x)) return '—';
+    const abs = Math.abs(x);
+    const maxFrac = abs >= 1000 ? 1 : abs >= 1 ? 2 : 3;
+    return x.toLocaleString('ko-KR', { maximumFractionDigits: maxFrac });
+  }
+
+  // 지표마다 가장 최근 연도의 레코드만 고른다. 같은 연도면 양쪽 값이 다 있는 쪽을 고른다.
+  function latestByIndicator(records) {
+    const best = new Map();
+    for (const r of records) {
+      const cur = best.get(r.indicator);
+      const filled = (x) => (x.south ? 1 : 0) + (x.north ? 1 : 0);
+      if (!cur || r.year > cur.year || (r.year === cur.year && filled(r) > filled(cur))) {
+        best.set(r.indicator, r);
+      }
+    }
+    return records.filter((r) => best.get(r.indicator) === r);
+  }
+
+  function filterRecords(records, criteria) {
+    const c = criteria || {};
+    const q = (c.query || '').trim().toLowerCase();
+    return records.filter((r) => {
+      if (c.category && c.category !== '전체' && r.category !== c.category) return false;
+      if (c.year && r.year !== c.year) return false;
+      if (c.bothSides && !(r.south && r.north)) return false;
+      if (q) {
+        const hay = [r.label, r.indicator, r.category, r.unit, r.notes || ''].join(' ').toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+
+  function seriesFor(records, indicator) {
+    return records.filter((r) => r.indicator === indicator).slice().sort((a, b) => a.year - b.year);
+  }
+
+  function csvCell(v) {
+    if (v === null || v === undefined) return '';
+    const s = String(v);
+    // 스프레드시트 수식 주입 방지
+    const safe = /^[=+\-@]/.test(s) && !/^-?\d/.test(s) ? "'" + s : s;
+    return /[",\n\r]/.test(safe) ? '"' + safe.replace(/"/g, '""') + '"' : safe;
+  }
+
+  function toCSV(records, sourcesDoc) {
+    const byId = new Map(((sourcesDoc && sourcesDoc.sources) || []).map((s) => [s.id, s]));
+    const header = ['id', 'category', 'label', 'unit', 'year',
+      'south_value', 'south_year', 'south_source', 'north_value', 'north_year', 'north_source', 'north_estimate', 'comparison'];
+    const lines = [header.join(',')];
+    for (const r of records) {
+      const sSrc = r.south ? byId.get(r.south.source) : null;
+      const nSrc = r.north ? byId.get(r.north.source) : null;
+      const row = [
+        r.id, r.category, r.label, r.unit, r.year,
+        r.south ? r.south.value : '', r.south ? sideYear(r, 'south') : '', sSrc ? sSrc.publisher + ' 「' + sSrc.title + '」' : '',
+        r.north ? r.north.value : '', r.north ? sideYear(r, 'north') : '', nSrc ? nSrc.publisher + ' 「' + nSrc.title + '」' : '',
+        r.north && r.north.estimate ? 'yes' : '',
+        compare(r).text
+      ];
+      lines.push(row.map(csvCell).join(','));
+    }
+    return lines.join('\n') + '\n';
+  }
+
+  // World Bank API v2 응답([meta, rows])에서 나라별 가장 최근 값을 뽑는다.
+  function parseWorldBank(json) {
+    if (!Array.isArray(json) || json.length < 2 || !Array.isArray(json[1])) {
+      throw new Error('World Bank 응답 형식이 예상과 다릅니다');
+    }
+    const out = {};
+    for (const row of json[1]) {
+      if (!row || row.value === null || row.value === undefined) continue;
+      const iso3 = row.countryiso3code || (row.country && row.country.id);
+      const year = parseInt(row.date, 10);
+      if (!iso3 || !Number.isInteger(year)) continue;
+      if (!out[iso3] || year > out[iso3].year) {
+        out[iso3] = { value: Number(row.value), year };
+      }
+    }
+    return out;
+  }
+
+  return {
+    CATEGORIES,
+    FORBIDDEN_KEYS,
+    validate,
+    validateSources,
+    compare,
+    formatNumber,
+    latestByIndicator,
+    filterRecords,
+    seriesFor,
+    toCSV,
+    parseWorldBank,
+    sideYear
+  };
+}));

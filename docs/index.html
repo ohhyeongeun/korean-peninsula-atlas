@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>한반도 국가정보 아틀라스</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --ink: #16202b; --muted: #5b6876; --line: #dde3ea;
+    --south: #2f6fd1; --north: #c2452d; --accent: #0f766e; --warn: #9a6700; --chip: #eef2f6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0f1419; --panel: #161d24; --ink: #e6edf3; --muted: #9aa7b4; --line: #26313c;
+      --south: #6aa1ff; --north: #ff8a70; --accent: #4fd1c5; --warn: #e3b341; --chip: #1f2a35; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    background: var(--bg); color: var(--ink); line-height: 1.5; }
+  header { padding: 28px 20px 12px; max-width: 1080px; margin: 0 auto; }
+  h1 { margin: 0 0 4px; font-size: 1.6rem; letter-spacing: -0.01em; }
+  .lede { margin: 0; color: var(--muted); }
+  main { max-width: 1080px; margin: 0 auto; padding: 0 20px 48px; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 16px 0; }
+  .chip { border: 1px solid var(--line); background: var(--chip); color: var(--ink); border-radius: 999px;
+    padding: 6px 12px; font: inherit; font-size: .9rem; cursor: pointer; }
+  .chip[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+  input[type="search"] { flex: 1 1 200px; min-width: 160px; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--panel); color: var(--ink); font: inherit; }
+  label.toggle { font-size: .9rem; color: var(--muted); display: inline-flex; gap: 6px; align-items: center; }
+  .legend { display: flex; gap: 16px; font-size: .85rem; color: var(--muted); margin-bottom: 8px; }
+  .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+  .legend .s::before { background: var(--south); } .legend .n::before { background: var(--north); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .card h3 { margin: 0; font-size: 1rem; }
+  .meta { font-size: .8rem; color: var(--muted); margin: 2px 0 10px; }
+  .row { display: grid; grid-template-columns: 2.2em 1fr; gap: 8px; align-items: center; margin: 6px 0; font-size: .9rem; }
+  .bar { position: relative; height: 22px; background: var(--chip); border-radius: 6px; overflow: hidden; }
+  .bar > i { position: absolute; inset: 0 auto 0 0; border-radius: 6px; }
+  .bar > b { position: absolute; left: 8px; top: 1px; font-weight: 600; font-size: .85rem; white-space: nowrap; }
+  .s i { background: color-mix(in srgb, var(--south) 35%, transparent); }
+  .n i { background: color-mix(in srgb, var(--north) 35%, transparent); }
+  .cmp { margin-top: 8px; font-weight: 600; color: var(--accent); }
+  .note { font-size: .8rem; color: var(--muted); margin-top: 6px; }
+  .badge { display: inline-block; font-size: .72rem; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--line); color: var(--muted); margin-left: 4px; }
+  .badge.warn { color: var(--warn); border-color: var(--warn); }
+  .src { font-size: .78rem; color: var(--muted); margin-top: 8px; }
+  .src a { color: inherit; }
+  section { margin-top: 32px; }
+  h2 { font-size: 1.15rem; margin: 0 0 10px; }
+  table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; font-size: .88rem; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  .scope { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; font-size: .9rem; }
+  .empty { color: var(--muted); padding: 20px 0; }
+  button.dl { border: 1px solid var(--accent); color: var(--accent); background: transparent; border-radius: 8px; padding: 6px 12px; font: inherit; cursor: pointer; }
+</style>
+</head>
+<body>
+<header>
+  <h1>한반도 국가정보 아틀라스</h1>
+  <p class="lede">남북한 국가 단위 공개 통계를 출처와 기준 연도를 붙여 나란히 봅니다. 북한 수치는 대부분 추정치예요.</p>
+</header>
+<main>
+  <div class="toolbar" role="group" aria-label="분류">
+    <div id="chips" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+  </div>
+  <div class="toolbar">
+    <input id="q" type="search" placeholder="지표 검색 (예: 인구, 무역, 잠수함)" aria-label="지표 검색">
+    <label class="toggle"><input id="all" type="checkbox"> 지난 연도 값도 보기</label>
+    <button class="dl" id="csv" type="button">CSV 내려받기</button>
+  </div>
+  <div class="legend"><span class="s">남한</span><span class="n">북한</span></div>
+  <div id="grid" class="grid" aria-live="polite"></div>
+
+  <section id="wb-section" hidden>
+    <h2>World Bank 자동 수집 지표</h2>
+    <p class="note" id="wb-note"></p>
+    <table><thead><tr><th>지표</th><th>남한</th><th>북한</th><th>비교</th></tr></thead><tbody id="wb"></tbody></table>
+  </section>
+
+  <section>
+    <h2>출처</h2>
+    <table><thead><tr><th>자료</th><th>발표</th><th>확인 상태</th></tr></thead><tbody id="sources"></tbody></table>
+  </section>
+
+  <section>
+    <h2>다루는 범위</h2>
+    <div class="scope">
+      국가 단위로 집계된 공개 통계만 싣습니다. 특정 개인, 특정 시설·부대의 위치나 좌표는 싣지 않고, 데이터 검증에서 그런 필드를 막습니다.
+      성장률처럼 %로 나온 지표는 배율 대신 차이(%p)로 비교합니다. 남북 정의나 기준 연도가 다르면 카드에 적어 둡니다.
+    </div>
+  </section>
+</main>
+<script>/*
+ * 한반도 국가정보 아틀라스: 순수 로직 (브라우저·Node 공용, 외부 의존성 없음)
+ * - 데이터 검증(출처·기준 연도·금지 필드)
+ * - 남북 비교(배율·차이)
+ * - 필터, 최신값 고르기, CSV 내보내기
+ * - World Bank API 응답 해석
+ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) {
+    module.exports = factory();
+  } else {
+    root.PeninsulaAtlas = factory();
+  }
+}(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  const CATEGORIES = ['인구·사회', '경제', '대외무역', '국토·환경', '국방(집계)'];
+
+  // 이 프로젝트는 국가 단위 집계 통계만 다룬다. 아래 키가 데이터 어디에든 나오면 검증에서 막는다.
+  const FORBIDDEN_KEYS = [
+    'lat', 'lon', 'lng', 'latitude', 'longitude', 'coordinates', 'coords', 'geometry', 'mgrs',
+    'person', 'personName', 'fullName', 'birthDate', 'address', 'phone', 'email',
+    'residentNumber', 'passport', 'photo', 'faceImage'
+  ];
+
+  const SIDES = ['south', 'north'];
+
+  function isPlainObject(v) {
+    return v !== null && typeof v === 'object' && !Array.isArray(v);
+  }
+
+  function findForbiddenKeys(value, path, out) {
+    if (Array.isArray(value)) {
+      value.forEach((v, i) => findForbiddenKeys(v, path + '[' + i + ']', out));
+    } else if (isPlainObject(value)) {
+      for (const key of Object.keys(value)) {
+        if (FORBIDDEN_KEYS.some((f) => f.toLowerCase() === key.toLowerCase())) {
+          out.push(path + '.' + key);
+        }
+        findForbiddenKeys(value[key], path + '.' + key, out);
+      }
+    }
+    return out;
+  }
+
+  function isHttpsUrl(s) {
+    if (typeof s !== 'string') return false;
+    try {
+      const u = new URL(s);
+      return u.protocol === 'https:';
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function validateSources(sourcesDoc) {
+    const errors = [];
+    const ids = new Set();
+    if (!sourcesDoc || !Array.isArray(sourcesDoc.sources)) {
+      return { errors: ['sources: "sources" 배열이 없습니다'], ids };
+    }
+    sourcesDoc.sources.forEach((s, i) => {
+      const where = 'sources[' + i + ']' + (s && s.id ? ' (' + s.id + ')' : '');
+      if (!s || typeof s.id !== 'string' || !/^[a-z0-9-]+$/.test(s.id)) {
+        errors.push(where + ': id 는 소문자·숫자·하이픈이어야 합니다');
+        return;
+      }
+      if (ids.has(s.id)) errors.push(where + ': id 가 중복됩니다');
+      ids.add(s.id);
+      for (const k of ['publisher', 'title', 'published']) {
+        if (typeof s[k] !== 'string' || !s[k].trim()) errors.push(where + ': ' + k + ' 가 비어 있습니다');
+      }
+      if (!isHttpsUrl(s.primaryUrl)) errors.push(where + ': primaryUrl 은 https 주소여야 합니다');
+      if (!isHttpsUrl(s.via)) errors.push(where + ': via 는 https 주소여야 합니다');
+      if (typeof s.primaryChecked !== 'boolean') errors.push(where + ': primaryChecked 는 true/false 여야 합니다');
+    });
+    findForbiddenKeys(sourcesDoc, 'sources', []).forEach((p) => errors.push(p + ': 개인정보·좌표 필드는 넣을 수 없습니다'));
+    return { errors, ids };
+  }
+
+  function validate(indicatorsDoc, sourcesDoc, options) {
+    const opts = options || {};
+    const maxYear = opts.maxYear || new Date().getFullYear() + 1;
+    const { errors, ids: sourceIds } = validateSources(sourcesDoc);
+
+    if (!indicatorsDoc || !Array.isArray(indicatorsDoc.records)) {
+      errors.push('indicators: "records" 배열이 없습니다');
+      return errors;
+    }
+    const seen = new Set();
+    indicatorsDoc.records.forEach((r, i) => {
+      const where = 'records[' + i + ']' + (r && r.id ? ' (' + r.id + ')' : '');
+      if (!r || typeof r.id !== 'string' || !/^[a-z0-9-]+$/.test(r.id)) {
+        errors.push(where + ': id 는 소문자·숫자·하이픈이어야 합니다');
+        return;
+      }
+      if (seen.has(r.id)) errors.push(where + ': id 가 중복됩니다');
+      seen.add(r.id);
+      if (typeof r.indicator !== 'string' || !/^[a-z0-9-]+$/.test(r.indicator)) {
+        errors.push(where + ': indicator 는 소문자·숫자·하이픈이어야 합니다');
+      }
+      if (!CATEGORIES.includes(r.category)) errors.push(where + ': category 는 ' + CATEGORIES.join(', ') + ' 중 하나여야 합니다');
+      if (typeof r.label !== 'string' || !r.label.trim()) errors.push(where + ': label 이 비어 있습니다');
+      if (typeof r.unit !== 'string' || !r.unit.trim()) errors.push(where + ': unit 이 비어 있습니다');
+      if (!Number.isInteger(r.year) || r.year < 1945 || r.year > maxYear) {
+        errors.push(where + ': year 는 1945~' + maxYear + ' 사이 정수여야 합니다');
+      }
+      let present = 0;
+      for (const side of SIDES) {
+        const v = r[side];
+        if (v === null) continue;
+        if (!isPlainObject(v)) {
+          errors.push(where + ': ' + side + ' 는 객체이거나 null 이어야 합니다');
+          continue;
+        }
+        present++;
+        if (typeof v.value !== 'number' || !Number.isFinite(v.value)) errors.push(where + ': ' + side + '.value 는 숫자여야 합니다');
+        if (!sourceIds.has(v.source)) errors.push(where + ': ' + side + '.source "' + v.source + '" 가 sources.json 에 없습니다');
+        if (v.year !== undefined && (!Number.isInteger(v.year) || v.year < 1945 || v.year > maxYear)) {
+          errors.push(where + ': ' + side + '.year 가 올바르지 않습니다');
+        }
+      }
+      if (present === 0) errors.push(where + ': south 와 north 가 둘 다 비어 있습니다');
+    });
+    findForbiddenKeys(indicatorsDoc, 'indicators', []).forEach((p) => errors.push(p + ': 개인정보·좌표 필드는 넣을 수 없습니다'));
+    return errors;
+  }
+
+  function sideYear(record, side) {
+    const v = record[side];
+    return v && Number.isInteger(v.year) ? v.year : record.year;
+  }
+
+  // 남/북 배율과 차이. 단위가 % 이면 배율 대신 차이(%p)를 주 지표로 쓴다.
+  function compare(record) {
+    const s = record.south ? record.south.value : null;
+    const n = record.north ? record.north.value : null;
+    const out = { south: s, north: n, ratio: null, diff: null, primary: null, text: '한쪽 값 없음' };
+    if (s === null || n === null) return out;
+    out.diff = round(s - n, 4);
+    if (n !== 0) out.ratio = round(s / n, 4);
+    if (record.unit === '%') {
+      out.primary = 'diff';
+      out.text = '남−북 ' + signed(round(s - n, 2)) + '%p';
+    } else if (out.ratio !== null) {
+      out.primary = 'ratio';
+      out.text = out.ratio >= 1
+        ? '남한이 북한의 ' + formatNumber(round(out.ratio, 1)) + '배'
+        : '북한이 남한의 ' + formatNumber(round(1 / out.ratio, 1)) + '배';
+    }
+    if (sideYear(record, 'south') !== sideYear(record, 'north')) {
+      out.text += ' (기준 연도 다름)';
+    }
+    return out;
+  }
+
+  function round(x, digits) {
+    const f = Math.pow(10, digits);
+    return Math.round(x * f) / f;
+  }
+
+  function signed(x) {
+    return (x > 0 ? '+' : '') + formatNumber(x);
+  }
+
+  function formatNumber(x) {
+    if (x === null || x === undefined || !Number.isFinite(x)) return '—';
+    const abs = Math.abs(x);
+    const maxFrac = abs >= 1000 ? 1 : abs >= 1 ? 2 : 3;
+    return x.toLocaleString('ko-KR', { maximumFractionDigits: maxFrac });
+  }
+
+  // 지표마다 가장 최근 연도의 레코드만 고른다. 같은 연도면 양쪽 값이 다 있는 쪽을 고른다.
+  function latestByIndicator(records) {
+    const best = new Map();
+    for (const r of records) {
+      const cur = best.get(r.indicator);
+      const filled = (x) => (x.south ? 1 : 0) + (x.north ? 1 : 0);
+      if (!cur || r.year > cur.year || (r.year === cur.year && filled(r) > filled(cur))) {
+        best.set(r.indicator, r);
+      }
+    }
+    return records.filter((r) => best.get(r.indicator) === r);
+  }
+
+  function filterRecords(records, criteria) {
+    const c = criteria || {};
+    const q = (c.query || '').trim().toLowerCase();
+    return records.filter((r) => {
+      if (c.category && c.category !== '전체' && r.category !== c.category) return false;
+      if (c.year && r.year !== c.year) return false;
+      if (c.bothSides && !(r.south && r.north)) return false;
+      if (q) {
+        const hay = [r.label, r.indicator, r.category, r.unit, r.notes || ''].join(' ').toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+
+  function seriesFor(records, indicator) {
+    return records.filter((r) => r.indicator === indicator).slice().sort((a, b) => a.year - b.year);
+  }
+
+  function csvCell(v) {
+    if (v === null || v === undefined) return '';
+    const s = String(v);
+    // 스프레드시트 수식 주입 방지
+    const safe = /^[=+\-@]/.test(s) && !/^-?\d/.test(s) ? "'" + s : s;
+    return /[",\n\r]/.test(safe) ? '"' + safe.replace(/"/g, '""') + '"' : safe;
+  }
+
+  function toCSV(records, sourcesDoc) {
+    const byId = new Map(((sourcesDoc && sourcesDoc.sources) || []).map((s) => [s.id, s]));
+    const header = ['id', 'category', 'label', 'unit', 'year',
+      'south_value', 'south_year', 'south_source', 'north_value', 'north_year', 'north_source', 'north_estimate', 'comparison'];
+    const lines = [header.join(',')];
+    for (const r of records) {
+      const sSrc = r.south ? byId.get(r.south.source) : null;
+      const nSrc = r.north ? byId.get(r.north.source) : null;
+      const row = [
+        r.id, r.category, r.label, r.unit, r.year,
+        r.south ? r.south.value : '', r.south ? sideYear(r, 'south') : '', sSrc ? sSrc.publisher + ' 「' + sSrc.title + '」' : '',
+        r.north ? r.north.value : '', r.north ? sideYear(r, 'north') : '', nSrc ? nSrc.publisher + ' 「' + nSrc.title + '」' : '',
+        r.north && r.north.estimate ? 'yes' : '',
+        compare(r).text
+      ];
+      lines.push(row.map(csvCell).join(','));
+    }
+    return lines.join('\n') + '\n';
+  }
+
+  // World Bank API v2 응답([meta, rows])에서 나라별 가장 최근 값을 뽑는다.
+  function parseWorldBank(json) {
+    if (!Array.isArray(json) || json.length < 2 || !Array.isArray(json[1])) {
+      throw new Error('World Bank 응답 형식이 예상과 다릅니다');
+    }
+    const out = {};
+    for (const row of json[1]) {
+      if (!row || row.value === null || row.value === undefined) continue;
+      const iso3 = row.countryiso3code || (row.country && row.country.id);
+      const year = parseInt(row.date, 10);
+      if (!iso3 || !Number.isInteger(year)) continue;
+      if (!out[iso3] || year > out[iso3].year) {
+        out[iso3] = { value: Number(row.value), year };
+      }
+    }
+    return out;
+  }
+
+  return {
+    CATEGORIES,
+    FORBIDDEN_KEYS,
+    validate,
+    validateSources,
+    compare,
+    formatNumber,
+    latestByIndicator,
+    filterRecords,
+    seriesFor,
+    toCSV,
+    parseWorldBank,
+    sideYear
+  };
+}));
+</script>
+<script>window.ATLAS_DATA = {"indicators":{"$comment":"국가 단위 집계 통계만 싣는다. 개인·특정 시설 위치·좌표는 싣지 않는다(SCOPE.md). 값마다 source(data/sources.json 의 id)와 year(기준 연도)가 있어야 한다. 한쪽 값이 없으면 null 로 둔다.","records":[{"id":"population-2024","indicator":"population","category":"인구·사회","label":"인구","unit":"만 명","year":2024,"south":{"value":5175,"source":"nds-nk-indicators-2025"},"north":{"value":2587,"source":"nds-nk-indicators-2025","estimate":true}},{"id":"fertility-2024","indicator":"total-fertility-rate","category":"인구·사회","label":"합계출산율","unit":"명","year":2024,"south":{"value":0.75,"source":"nds-nk-indicators-2025"},"north":{"value":1.6,"source":"nds-nk-indicators-2025","estimate":true}},{"id":"life-expectancy-male-2024","indicator":"life-expectancy-male","category":"인구·사회","label":"기대수명(남자)","unit":"세","year":2024,"south":{"value":81.4,"source":"nds-nk-indicators-2025"},"north":{"value":72.5,"source":"nds-nk-indicators-2025","estimate":true}},{"id":"life-expectancy-female-2024","indicator":"life-expectancy-female","category":"인구·사회","label":"기대수명(여자)","unit":"세","year":2024,"south":{"value":87.1,"source":"nds-nk-indicators-2025"},"north":{"value":78.8,"source":"nds-nk-indicators-2025","estimate":true}},{"id":"gni-nominal-2024","indicator":"gni-nominal","category":"경제","label":"명목 국민총소득(GNI)","unit":"조 원","year":2024,"south":{"value":2593.8,"source":"nds-nk-indicators-2025"},"north":{"value":44.4,"source":"nds-nk-indicators-2025","estimate":true}},{"id":"gni-nominal-2025","indicator":"gni-nominal","category":"경제","label":"명목 국민총소득(GNI)","unit":"조 원","year":2025,"south":{"value":2717.1,"source":"bok-nk-growth-2025"},"north":{"value":48.5,"source":"bok-nk-growth-2025","estimate":true}},{"id":"gni-per-capita-2024","indicator":"gni-per-capita","category":"경제","label":"1인당 국민총소득","unit":"만 원","year":2024,"south":{"value":5012,"source":"nds-nk-indicators-2025"},"north":{"value":171.9,"source":"nds-nk-indicators-2025","estimate":true}},{"id":"gni-per-capita-2025","indicator":"gni-per-capita","category":"경제","label":"1인당 국민총소득","unit":"만 원","year":2025,"south":{"value":5257,"source":"bok-nk-growth-2025"},"north":{"value":187.3,"source":"bok-nk-growth-2025","estimate":true}},{"id":"real-gdp-growth-2024","indicator":"real-gdp-growth","category":"경제","label":"실질 GDP 성장률","unit":"%","year":2024,"south":{"value":2,"source":"nds-nk-indicators-2025"},"north":{"value":3.7,"source":"nds-nk-indicators-2025","estimate":true},"notes":"성장률은 배율보다 차이(%p)로 읽는다."},{"id":"real-gdp-growth-2025","indicator":"real-gdp-growth","category":"경제","label":"실질 GDP 성장률","unit":"%","year":2025,"south":null,"north":{"value":3.5,"source":"bok-nk-growth-2025","estimate":true},"notes":"남한 2025년 확정치는 아직 넣지 않았다. 한국은행 국민계정 발표로 채워 주세요."},{"id":"nk-industry-share-mining-manufacturing-2025","indicator":"industry-share-mining-manufacturing","category":"경제","label":"명목 GDP 중 광공업 비중","unit":"%","year":2025,"south":null,"north":{"value":30.1,"source":"bok-nk-growth-2025","estimate":true}},{"id":"nk-industry-share-agriculture-2025","indicator":"industry-share-agriculture","category":"경제","label":"명목 GDP 중 농림어업 비중","unit":"%","year":2025,"south":null,"north":{"value":21.2,"source":"bok-nk-growth-2025","estimate":true}},{"id":"nk-industry-share-services-2025","indicator":"industry-share-services","category":"경제","label":"명목 GDP 중 서비스업 비중","unit":"%","year":2025,"south":null,"north":{"value":29.6,"source":"bok-nk-growth-2025","estimate":true}},{"id":"trade-total-2024","indicator":"trade-total","category":"대외무역","label":"대외무역 총액","unit":"억 달러","year":2024,"south":{"value":13154,"source":"nds-nk-indicators-2025"},"north":{"value":27,"source":"nds-nk-indicators-2025","estimate":true},"notes":"북한 무역은 남북교역을 뺀 값이다."},{"id":"nk-trade-total-2025","indicator":"trade-total","category":"대외무역","label":"대외무역 총액","unit":"억 달러","year":2025,"south":null,"north":{"value":31.3,"source":"bok-nk-growth-2025","estimate":true},"notes":"수출 4.7억 달러, 수입 26.6억 달러."},{"id":"land-area","indicator":"land-area","category":"국토·환경","label":"국토 면적","unit":"㎢","year":2025,"south":{"value":100472.4,"source":"molit-cadastral-2026","year":2025},"north":{"value":120538,"source":"undata-prk-profile","year":2022},"notes":"남한은 지적공부 등록 면적, 북한은 UN 통계의 표면적이라 정의가 다르다. 양쪽 기준 연도도 다르다(남 2025, 북 2022)."},{"id":"nk-forest-share-2021","indicator":"forest-share","category":"국토·환경","label":"국토 중 산림 비중","unit":"%","year":2021,"south":null,"north":{"value":49.9,"source":"undata-prk-profile","estimate":true}},{"id":"military-personnel-2022","indicator":"military-personnel","category":"국방(집계)","label":"상비 병력","unit":"만 명","year":2022,"south":{"value":50,"source":"mnd-whitepaper-2022"},"north":{"value":128,"source":"mnd-whitepaper-2022","estimate":true},"notes":"국방백서의 어림값(약)."},{"id":"artillery-2022","indicator":"artillery","category":"국방(집계)","label":"야포","unit":"문","year":2022,"south":{"value":5600,"source":"mnd-whitepaper-2022"},"north":{"value":8800,"source":"mnd-whitepaper-2022","estimate":true}},{"id":"mlrs-2022","indicator":"mlrs","category":"국방(집계)","label":"다련장·방사포","unit":"문","year":2022,"south":{"value":310,"source":"mnd-whitepaper-2022"},"north":{"value":5500,"source":"mnd-whitepaper-2022","estimate":true}},{"id":"combat-vessels-2022","indicator":"combat-vessels","category":"국방(집계)","label":"전투함정","unit":"척","year":2022,"south":{"value":90,"source":"mnd-whitepaper-2022"},"north":{"value":420,"source":"mnd-whitepaper-2022","estimate":true}},{"id":"submarines-2022","indicator":"submarines","category":"국방(집계)","label":"잠수함정","unit":"척","year":2022,"south":{"value":10,"source":"mnd-whitepaper-2022"},"north":{"value":70,"source":"mnd-whitepaper-2022","estimate":true}},{"id":"combat-aircraft-2022","indicator":"combat-aircraft","category":"국방(집계)","label":"전투임무기","unit":"대","year":2022,"south":{"value":410,"source":"mnd-whitepaper-2022"},"north":{"value":810,"source":"mnd-whitepaper-2022","estimate":true},"notes":"숫자는 양만 비교한다. 성능 차이는 반영하지 않는다."}]},"sources":{"$comment":"출처 목록. 모든 수치(data/indicators.json)는 이 목록의 id 하나를 가리켜야 한다. primaryChecked=false 인 출처는 원문(보도자료·PDF)과 아직 대조하지 않았고 언론 보도(via)로만 확인한 것이다. 원문과 대조하면 true 로 바꾸고 primaryUrl 을 원문 주소로 채운다.","sources":[{"id":"nds-nk-indicators-2025","publisher":"국가데이터처(옛 통계청)","title":"2025 북한의 주요통계지표","published":"2025-12-23","referencePeriod":"주로 2024년","primaryUrl":"https://kosis.kr/bukhan/","via":"https://www.twig24.com/news/2025/12/24/20251224006003","primaryChecked":false,"notes":"북한 수치는 한국은행·국제기구 추정치를 모아 엮은 것이다. 남한 수치는 같은 자료의 비교값이다."},{"id":"bok-nk-growth-2025","publisher":"한국은행","title":"2025년 북한 경제성장률 추정 결과","published":"2026-07-31","referencePeriod":"2025년","primaryUrl":"https://www.bok.or.kr/","via":"https://view.asiae.co.kr/article/2026073111303429530","primaryChecked":false,"notes":"북한 수치는 한국은행이 관계기관 기초자료에 남한 가격·환율을 적용해 낸 추정치다. 국제 비교용 달러 환산값이 아니다."},{"id":"molit-cadastral-2026","publisher":"국토교통부","title":"2026년 지적통계(2025년 말 기준) 발표","published":"2026-03-30","referencePeriod":"2025년 12월 31일","primaryUrl":"https://www.molit.go.kr/","via":"https://www.hankyung.com/article/2026033065101","primaryChecked":false,"notes":"지적공부에 등록된 토지 면적이다. 공유수면 매립 등으로 해마다 조금씩 늘어난다."},{"id":"undata-prk-profile","publisher":"UN Statistics Division (UNdata)","title":"Democratic People's Republic of Korea — Country profile","published":"2024","referencePeriod":"항목마다 다름(값 옆 연도 참고)","primaryUrl":"https://data.un.org/en/iso/kp.html","via":"https://data.un.org/en/iso/kp.html","primaryChecked":true,"notes":"UN 통계국 국가 개요. 북한 정부 제출 자료와 국제기구 추정치가 섞여 있다."},{"id":"mnd-whitepaper-2022","publisher":"국방부","title":"2022 국방백서","published":"2023-02-16","referencePeriod":"2022년 12월 기준","primaryUrl":"https://www.mnd.go.kr/","via":"https://view.asiae.co.kr/en/article/2023021610351107784","primaryChecked":false,"notes":"백서에 '약'으로 표기된 어림값이다. 2024 국방백서가 나오면 갱신해야 한다."},{"id":"worldbank-wdi","publisher":"World Bank","title":"World Development Indicators API","published":"자동 수집 시점","referencePeriod":"지표마다 가장 최근 값","primaryUrl":"https://api.worldbank.org/v2/","via":"https://api.worldbank.org/v2/","primaryChecked":true,"notes":"scripts/fetch-worldbank.mjs 가 받아 data/worldbank.json 에 기록한다. 북한(PRK)은 비어 있는 지표가 많다."}]},"worldbank":null};</script>
+<script>
+(function () {
+  'use strict';
+  const A = window.PeninsulaAtlas;
+  const D = window.ATLAS_DATA;
+  const srcById = new Map(D.sources.sources.map((s) => [s.id, s]));
+  const state = { category: '전체', query: '', all: false };
+
+  function el(tag, attrs, children) {
+    const n = document.createElement(tag);
+    if (attrs) for (const k of Object.keys(attrs)) {
+      if (k === 'text') n.textContent = attrs[k];
+      else if (k === 'class') n.className = attrs[k];
+      else n.setAttribute(k, attrs[k]);
+    }
+    (children || []).forEach((c) => c && n.appendChild(c));
+    return n;
+  }
+
+  function safeLink(url, text) {
+    try {
+      const u = new URL(url);
+      if (u.protocol !== 'https:') return el('span', { text: text });
+    } catch (e) { return el('span', { text: text }); }
+    return el('a', { href: url, target: '_blank', rel: 'noopener noreferrer', text: text });
+  }
+
+  function renderChips() {
+    const box = document.getElementById('chips');
+    box.textContent = '';
+    ['전체'].concat(A.CATEGORIES).forEach((c) => {
+      const b = el('button', { class: 'chip', type: 'button', 'aria-pressed': String(state.category === c), text: c });
+      b.addEventListener('click', () => { state.category = c; renderChips(); render(); });
+      box.appendChild(b);
+    });
+  }
+
+  function barRow(side, rec, max) {
+    const v = rec[side];
+    const label = side === 'south' ? '남' : '북';
+    const bar = el('div', { class: 'bar' });
+    if (v) {
+      const w = max > 0 ? Math.max(2, Math.abs(v.value) / max * 100) : 0;
+      const fill = el('i'); fill.style.width = w.toFixed(1) + '%';
+      bar.appendChild(fill);
+      let t = A.formatNumber(v.value) + ' ' + rec.unit;
+      if (A.sideYear(rec, side) !== rec.year) t += ' (' + A.sideYear(rec, side) + ')';
+      bar.appendChild(el('b', { text: t }));
+    } else {
+      bar.appendChild(el('b', { text: '자료 없음' }));
+    }
+    return el('div', { class: 'row ' + (side === 'south' ? 's' : 'n') }, [el('span', { text: label }), bar]);
+  }
+
+  function card(rec) {
+    const vals = ['south', 'north'].map((s) => rec[s] ? Math.abs(rec[s].value) : 0);
+    const max = Math.max.apply(null, vals);
+    const h = el('h3', { text: rec.label });
+    if (rec.north && rec.north.estimate) h.appendChild(el('span', { class: 'badge', text: '북 추정치' }));
+    const cmp = A.compare(rec);
+    const used = Array.from(new Set(['south', 'north'].filter((s) => rec[s]).map((s) => rec[s].source)));
+    const src = el('div', { class: 'src' }, [document.createTextNode('출처: ')]);
+    used.forEach((id, i) => {
+      const s = srcById.get(id);
+      if (i) src.appendChild(document.createTextNode(' · '));
+      src.appendChild(safeLink(s.primaryChecked ? s.primaryUrl : s.via, s.publisher + '「' + s.title + '」'));
+      if (!s.primaryChecked) src.appendChild(el('span', { class: 'badge warn', text: '원문 대조 전' }));
+    });
+    return el('article', { class: 'card' }, [
+      h,
+      el('div', { class: 'meta', text: rec.category + ' · 기준 ' + rec.year + '년' }),
+      barRow('south', rec, max),
+      barRow('north', rec, max),
+      el('div', { class: 'cmp', text: cmp.text }),
+      rec.notes ? el('div', { class: 'note', text: rec.notes }) : null,
+      src
+    ]);
+  }
+
+  function render() {
+    const base = state.all ? D.indicators.records.slice().sort((a, b) => a.indicator.localeCompare(b.indicator) || b.year - a.year)
+      : A.latestByIndicator(D.indicators.records);
+    const rows = A.filterRecords(base, { category: state.category, query: state.query });
+    const grid = document.getElementById('grid');
+    grid.textContent = '';
+    if (!rows.length) { grid.appendChild(el('div', { class: 'empty', text: '맞는 지표가 없어요.' })); return; }
+    rows.forEach((r) => grid.appendChild(card(r)));
+  }
+
+  function renderSources() {
+    const tb = document.getElementById('sources');
+    D.sources.sources.forEach((s) => {
+      const name = el('td', null, [safeLink(s.primaryUrl, s.publisher + '「' + s.title + '」')]);
+      const status = s.primaryChecked ? el('td', { text: '원문 확인' })
+        : el('td', null, [document.createTextNode('보도로 확인, 원문 대조 전 '), safeLink(s.via, '(확인한 보도)')]);
+      tb.appendChild(el('tr', null, [name, el('td', { text: s.published }), status]));
+    });
+  }
+
+  function renderWorldBank() {
+    const wb = D.worldbank;
+    if (!wb || !Array.isArray(wb.indicators)) return;
+    document.getElementById('wb-section').hidden = false;
+    document.getElementById('wb-note').textContent = 'World Bank API에서 ' + wb.fetchedAt + '에 받은 값입니다. 괄호는 기준 연도예요.';
+    const tb = document.getElementById('wb');
+    wb.indicators.forEach((ind) => {
+      const fmt = (v) => v ? A.formatNumber(v.value) + ' ' + ind.unit + ' (' + v.year + ')' : '자료 없음';
+      const rec = { unit: ind.unit, year: 0, south: ind.south && { value: ind.south.value, year: ind.south.year },
+        north: ind.north && { value: ind.north.value, year: ind.north.year } };
+      tb.appendChild(el('tr', null, [
+        el('td', null, [safeLink(ind.url, ind.label)]),
+        el('td', { text: fmt(ind.south) }), el('td', { text: fmt(ind.north) }),
+        el('td', { text: A.compare(rec).text })
+      ]));
+    });
+  }
+
+  document.getElementById('q').addEventListener('input', (e) => { state.query = e.target.value; render(); });
+  document.getElementById('all').addEventListener('change', (e) => { state.all = e.target.checked; render(); });
+  document.getElementById('csv').addEventListener('click', () => {
+    const blob = new Blob(['\ufeff' + A.toCSV(D.indicators.records, D.sources)], { type: 'text/csv;charset=utf-8' });
+    const a = el('a', { href: URL.createObjectURL(blob), download: 'korean-peninsula-atlas.csv' });
+    document.body.appendChild(a); a.click(); a.remove();
+  });
+
+  renderChips(); render(); renderSources(); renderWorldBank();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+name: World Bank 지표 새로 받기
+
+# 매달 2일 03:00 UTC 에 World Bank API 에서 남북 지표를 받아
+# bot/worldbank-refresh 브랜치에 올린다. main 에는 바로 넣지 않는다.
+# 사람이(또는 에이전트가) 그 브랜치로 PR 을 열어 값을 훑어보고 병합한다.
+on:
+  schedule:
+    - cron: "0 3 2 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: World Bank 지표 받기
+        run: node scripts/fetch-worldbank.mjs
+      - name: 데모 다시 빌드하고 시험
+        run: |
+          node build.mjs
+          node cli.mjs validate
+          node --test test/*.test.mjs
+      - name: 바뀐 값이 있으면 브랜치에 올리기
+        run: |
+          if git diff --quiet -- data/worldbank.json docs/index.html && git ls-files --error-unmatch data/worldbank.json >/dev/null 2>&1; then
+            echo "바뀐 값 없음"; exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B bot/worldbank-refresh
+          git add data/worldbank.json docs/index.html
+          git commit -m "data: World Bank 지표 갱신 ($(date -u +%Y-%m-%d))"
+          git push -f origin bot/worldbank-refresh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: worldbank-json
+          path: data/worldbank.json

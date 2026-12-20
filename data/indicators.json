@@ -1,0 +1,242 @@
+{
+  "$comment": "국가 단위 집계 통계만 싣는다. 개인·특정 시설 위치·좌표는 싣지 않는다(SCOPE.md). 값마다 source(data/sources.json 의 id)와 year(기준 연도)가 있어야 한다. 한쪽 값이 없으면 null 로 둔다.",
+  "records": [
+    {
+      "id": "population-2024",
+      "indicator": "population",
+      "category": "인구·사회",
+      "label": "인구",
+      "unit": "만 명",
+      "year": 2024,
+      "south": { "value": 5175, "source": "nds-nk-indicators-2025" },
+      "north": { "value": 2587, "source": "nds-nk-indicators-2025", "estimate": true }
+    },
+    {
+      "id": "fertility-2024",
+      "indicator": "total-fertility-rate",
+      "category": "인구·사회",
+      "label": "합계출산율",
+      "unit": "명",
+      "year": 2024,
+      "south": { "value": 0.75, "source": "nds-nk-indicators-2025" },
+      "north": { "value": 1.6, "source": "nds-nk-indicators-2025", "estimate": true }
+    },
+    {
+      "id": "life-expectancy-male-2024",
+      "indicator": "life-expectancy-male",
+      "category": "인구·사회",
+      "label": "기대수명(남자)",
+      "unit": "세",
+      "year": 2024,
+      "south": { "value": 81.4, "source": "nds-nk-indicators-2025" },
+      "north": { "value": 72.5, "source": "nds-nk-indicators-2025", "estimate": true }
+    },
+    {
+      "id": "life-expectancy-female-2024",
+      "indicator": "life-expectancy-female",
+      "category": "인구·사회",
+      "label": "기대수명(여자)",
+      "unit": "세",
+      "year": 2024,
+      "south": { "value": 87.1, "source": "nds-nk-indicators-2025" },
+      "north": { "value": 78.8, "source": "nds-nk-indicators-2025", "estimate": true }
+    },
+    {
+      "id": "gni-nominal-2024",
+      "indicator": "gni-nominal",
+      "category": "경제",
+      "label": "명목 국민총소득(GNI)",
+      "unit": "조 원",
+      "year": 2024,
+      "south": { "value": 2593.8, "source": "nds-nk-indicators-2025" },
+      "north": { "value": 44.4, "source": "nds-nk-indicators-2025", "estimate": true }
+    },
+    {
+      "id": "gni-nominal-2025",
+      "indicator": "gni-nominal",
+      "category": "경제",
+      "label": "명목 국민총소득(GNI)",
+      "unit": "조 원",
+      "year": 2025,
+      "south": { "value": 2717.1, "source": "bok-nk-growth-2025" },
+      "north": { "value": 48.5, "source": "bok-nk-growth-2025", "estimate": true }
+    },
+    {
+      "id": "gni-per-capita-2024",
+      "indicator": "gni-per-capita",
+      "category": "경제",
+      "label": "1인당 국민총소득",
+      "unit": "만 원",
+      "year": 2024,
+      "south": { "value": 5012, "source": "nds-nk-indicators-2025" },
+      "north": { "value": 171.9, "source": "nds-nk-indicators-2025", "estimate": true }
+    },
+    {
+      "id": "gni-per-capita-2025",
+      "indicator": "gni-per-capita",
+      "category": "경제",
+      "label": "1인당 국민총소득",
+      "unit": "만 원",
+      "year": 2025,
+      "south": { "value": 5257, "source": "bok-nk-growth-2025" },
+      "north": { "value": 187.3, "source": "bok-nk-growth-2025", "estimate": true }
+    },
+    {
+      "id": "real-gdp-growth-2024",
+      "indicator": "real-gdp-growth",
+      "category": "경제",
+      "label": "실질 GDP 성장률",
+      "unit": "%",
+      "year": 2024,
+      "south": { "value": 2.0, "source": "nds-nk-indicators-2025" },
+      "north": { "value": 3.7, "source": "nds-nk-indicators-2025", "estimate": true },
+      "notes": "성장률은 배율보다 차이(%p)로 읽는다."
+    },
+    {
+      "id": "real-gdp-growth-2025",
+      "indicator": "real-gdp-growth",
+      "category": "경제",
+      "label": "실질 GDP 성장률",
+      "unit": "%",
+      "year": 2025,
+      "south": null,
+      "north": { "value": 3.5, "source": "bok-nk-growth-2025", "estimate": true },
+      "notes": "남한 2025년 확정치는 아직 넣지 않았다. 한국은행 국민계정 발표로 채워 주세요."
+    },
+    {
+      "id": "nk-industry-share-mining-manufacturing-2025",
+      "indicator": "industry-share-mining-manufacturing",
+      "category": "경제",
+      "label": "명목 GDP 중 광공업 비중",
+      "unit": "%",
+      "year": 2025,
+      "south": null,
+      "north": { "value": 30.1, "source": "bok-nk-growth-2025", "estimate": true }
+    },
+    {
+      "id": "nk-industry-share-agriculture-2025",
+      "indicator": "industry-share-agriculture",
+      "category": "경제",
+      "label": "명목 GDP 중 농림어업 비중",
+      "unit": "%",
+      "year": 2025,
+      "south": null,
+      "north": { "value": 21.2, "source": "bok-nk-growth-2025", "estimate": true }
+    },
+    {
+      "id": "nk-industry-share-services-2025",
+      "indicator": "industry-share-services",
+      "category": "경제",
+      "label": "명목 GDP 중 서비스업 비중",
+      "unit": "%",
+      "year": 2025,
+      "south": null,
+      "north": { "value": 29.6, "source": "bok-nk-growth-2025", "estimate": true }
+    },
+    {
+      "id": "trade-total-2024",
+      "indicator": "trade-total",
+      "category": "대외무역",
+      "label": "대외무역 총액",
+      "unit": "억 달러",
+      "year": 2024,
+      "south": { "value": 13154, "source": "nds-nk-indicators-2025" },
+      "north": { "value": 27, "source": "nds-nk-indicators-2025", "estimate": true },
+      "notes": "북한 무역은 남북교역을 뺀 값이다."
+    },
+    {
+      "id": "nk-trade-total-2025",
+      "indicator": "trade-total",
+      "category": "대외무역",
+      "label": "대외무역 총액",
+      "unit": "억 달러",
+      "year": 2025,
+      "south": null,
+      "north": { "value": 31.3, "source": "bok-nk-growth-2025", "estimate": true },
+      "notes": "수출 4.7억 달러, 수입 26.6억 달러."
+    },
+    {
+      "id": "land-area",
+      "indicator": "land-area",
+      "category": "국토·환경",
+      "label": "국토 면적",
+      "unit": "㎢",
+      "year": 2025,
+      "south": { "value": 100472.4, "source": "molit-cadastral-2026", "year": 2025 },
+      "north": { "value": 120538, "source": "undata-prk-profile", "year": 2022 },
+      "notes": "남한은 지적공부 등록 면적, 북한은 UN 통계의 표면적이라 정의가 다르다. 양쪽 기준 연도도 다르다(남 2025, 북 2022)."
+    },
+    {
+      "id": "nk-forest-share-2021",
+      "indicator": "forest-share",
+      "category": "국토·환경",
+      "label": "국토 중 산림 비중",
+      "unit": "%",
+      "year": 2021,
+      "south": null,
+      "north": { "value": 49.9, "source": "undata-prk-profile", "estimate": true }
+    },
+    {
+      "id": "military-personnel-2022",
+      "indicator": "military-personnel",
+      "category": "국방(집계)",
+      "label": "상비 병력",
+      "unit": "만 명",
+      "year": 2022,
+      "south": { "value": 50, "source": "mnd-whitepaper-2022" },
+      "north": { "value": 128, "source": "mnd-whitepaper-2022", "estimate": true },
+      "notes": "국방백서의 어림값(약)."
+    },
+    {
+      "id": "artillery-2022",
+      "indicator": "artillery",
+      "category": "국방(집계)",
+      "label": "야포",
+      "unit": "문",
+      "year": 2022,
+      "south": { "value": 5600, "source": "mnd-whitepaper-2022" },
+      "north": { "value": 8800, "source": "mnd-whitepaper-2022", "estimate": true }
+    },
+    {
+      "id": "mlrs-2022",
+      "indicator": "mlrs",
+      "category": "국방(집계)",
+      "label": "다련장·방사포",
+      "unit": "문",
+      "year": 2022,
+      "south": { "value": 310, "source": "mnd-whitepaper-2022" },
+      "north": { "value": 5500, "source": "mnd-whitepaper-2022", "estimate": true }
+    },
+    {
+      "id": "combat-vessels-2022",
+      "indicator": "combat-vessels",
+      "category": "국방(집계)",
+      "label": "전투함정",
+      "unit": "척",
+      "year": 2022,
+      "south": { "value": 90, "source": "mnd-whitepaper-2022" },
+      "north": { "value": 420, "source": "mnd-whitepaper-2022", "estimate": true }
+    },
+    {
+      "id": "submarines-2022",
+      "indicator": "submarines",
+      "category": "국방(집계)",
+      "label": "잠수함정",
+      "unit": "척",
+      "year": 2022,
+      "south": { "value": 10, "source": "mnd-whitepaper-2022" },
+      "north": { "value": 70, "source": "mnd-whitepaper-2022", "estimate": true }
+    },
+    {
+      "id": "combat-aircraft-2022",
+      "indicator": "combat-aircraft",
+      "category": "국방(집계)",
+      "label": "전투임무기",
+      "unit": "대",
+      "year": 2022,
+      "south": { "value": 410, "source": "mnd-whitepaper-2022" },
+      "north": { "value": 810, "source": "mnd-whitepaper-2022", "estimate": true },
+      "notes": "숫자는 양만 비교한다. 성능 차이는 반영하지 않는다."
+    }
+  ]
+}

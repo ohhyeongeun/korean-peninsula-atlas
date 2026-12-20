@@ -1,0 +1,9 @@
+[
+  { "page": 1, "pages": 1, "per_page": 200, "total": 4, "lastupdated": "2026-07-01" },
+  [
+    { "indicator": { "id": "SP.POP.TOTL" }, "country": { "id": "KR", "value": "Korea, Rep." }, "countryiso3code": "KOR", "date": "2024", "value": 51717590 },
+    { "indicator": { "id": "SP.POP.TOTL" }, "country": { "id": "KR", "value": "Korea, Rep." }, "countryiso3code": "KOR", "date": "2025", "value": null },
+    { "indicator": { "id": "SP.POP.TOTL" }, "country": { "id": "KP", "value": "Korea, Dem. People's Rep." }, "countryiso3code": "PRK", "date": "2023", "value": 26160821 },
+    { "indicator": { "id": "SP.POP.TOTL" }, "country": { "id": "KP", "value": "Korea, Dem. People's Rep." }, "countryiso3code": "PRK", "date": "2022", "value": 26069416 }
+  ]
+]

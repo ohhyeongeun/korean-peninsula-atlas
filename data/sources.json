@@ -1,0 +1,71 @@
+{
+  "$comment": "출처 목록. 모든 수치(data/indicators.json)는 이 목록의 id 하나를 가리켜야 한다. primaryChecked=false 인 출처는 원문(보도자료·PDF)과 아직 대조하지 않았고 언론 보도(via)로만 확인한 것이다. 원문과 대조하면 true 로 바꾸고 primaryUrl 을 원문 주소로 채운다.",
+  "sources": [
+    {
+      "id": "nds-nk-indicators-2025",
+      "publisher": "국가데이터처(옛 통계청)",
+      "title": "2025 북한의 주요통계지표",
+      "published": "2025-12-23",
+      "referencePeriod": "주로 2024년",
+      "primaryUrl": "https://kosis.kr/bukhan/",
+      "via": "https://www.twig24.com/news/2025/12/24/20251224006003",
+      "primaryChecked": false,
+      "notes": "북한 수치는 한국은행·국제기구 추정치를 모아 엮은 것이다. 남한 수치는 같은 자료의 비교값이다."
+    },
+    {
+      "id": "bok-nk-growth-2025",
+      "publisher": "한국은행",
+      "title": "2025년 북한 경제성장률 추정 결과",
+      "published": "2026-07-31",
+      "referencePeriod": "2025년",
+      "primaryUrl": "https://www.bok.or.kr/",
+      "via": "https://view.asiae.co.kr/article/2026073111303429530",
+      "primaryChecked": false,
+      "notes": "북한 수치는 한국은행이 관계기관 기초자료에 남한 가격·환율을 적용해 낸 추정치다. 국제 비교용 달러 환산값이 아니다."
+    },
+    {
+      "id": "molit-cadastral-2026",
+      "publisher": "국토교통부",
+      "title": "2026년 지적통계(2025년 말 기준) 발표",
+      "published": "2026-03-30",
+      "referencePeriod": "2025년 12월 31일",
+      "primaryUrl": "https://www.molit.go.kr/",
+      "via": "https://www.hankyung.com/article/2026033065101",
+      "primaryChecked": false,
+      "notes": "지적공부에 등록된 토지 면적이다. 공유수면 매립 등으로 해마다 조금씩 늘어난다."
+    },
+    {
+      "id": "undata-prk-profile",
+      "publisher": "UN Statistics Division (UNdata)",
+      "title": "Democratic People's Republic of Korea — Country profile",
+      "published": "2024",
+      "referencePeriod": "항목마다 다름(값 옆 연도 참고)",
+      "primaryUrl": "https://data.un.org/en/iso/kp.html",
+      "via": "https://data.un.org/en/iso/kp.html",
+      "primaryChecked": true,
+      "notes": "UN 통계국 국가 개요. 북한 정부 제출 자료와 국제기구 추정치가 섞여 있다."
+    },
+    {
+      "id": "mnd-whitepaper-2022",
+      "publisher": "국방부",
+      "title": "2022 국방백서",
+      "published": "2023-02-16",
+      "referencePeriod": "2022년 12월 기준",
+      "primaryUrl": "https://www.mnd.go.kr/",
+      "via": "https://view.asiae.co.kr/en/article/2023021610351107784",
+      "primaryChecked": false,
+      "notes": "백서에 '약'으로 표기된 어림값이다. 2024 국방백서가 나오면 갱신해야 한다."
+    },
+    {
+      "id": "worldbank-wdi",
+      "publisher": "World Bank",
+      "title": "World Development Indicators API",
+      "published": "자동 수집 시점",
+      "referencePeriod": "지표마다 가장 최근 값",
+      "primaryUrl": "https://api.worldbank.org/v2/",
+      "via": "https://api.worldbank.org/v2/",
+      "primaryChecked": true,
+      "notes": "scripts/fetch-worldbank.mjs 가 받아 data/worldbank.json 에 기록한다. 북한(PRK)은 비어 있는 지표가 많다."
+    }
+  ]
+}
