@@ -313,7 +313,7 @@
   }
 
   // WMS 1.3.0 + EPSG:4326 은 축 순서가 위도,경도라서 BBOX 를 남,서,북,동 순서로 쓴다.
-  function gibsUrl(endpoint, layer, bbox, width, height, date) {
+  function gibsUrl(endpoint, layer, bbox, width, height, date, { transparent = false } = {}) {
     const p = [
       ['SERVICE', 'WMS'], ['REQUEST', 'GetMap'], ['VERSION', '1.3.0'],
       ['LAYERS', layer.id], ['STYLES', ''], ['CRS', 'EPSG:4326'],
@@ -322,6 +322,7 @@
       ['FORMAT', layer.format || 'image/jpeg']
     ];
     if (layer.daily && date) p.push(['TIME', date]);
+    if (transparent) p.push(['TRANSPARENT', 'TRUE']);
     return endpoint + '?' + p.map((kv) => kv[0] + '=' + encodeURIComponent(kv[1])).join('&');
   }
 
@@ -331,6 +332,26 @@
       x: round((lon - bbox.west) / (bbox.east - bbox.west) * width, 2),
       y: round((bbox.north - lat) / (bbox.north - bbox.south) * height, 2)
     };
+  }
+
+  // Keep the two country panels near their anchors unless their measured rectangles collide.
+  function mapPanelPositions(width, height, panels) {
+    const margin = 6, header = 34, gap = 8;
+    const rects = panels.map(({ x, y, w, h }) => ({
+      left: Math.max(margin, Math.min(width - w - margin, Math.round(x - w / 2))),
+      top: Math.max(header, Math.min(height - h - margin, Math.round(y - h / 2))),
+      w, h, x
+    }));
+    const [a, b] = rects;
+    if (a && b &&
+        a.left < b.left + b.w + gap && b.left < a.left + a.w + gap &&
+        a.top < b.top + b.h + gap && b.top < a.top + a.h + gap) {
+      // CSS caps each panel at half the space left after the margins and gap.
+      const [left, right] = a.x <= b.x ? [a, b] : [b, a];
+      left.left = margin;
+      right.left = width - right.w - margin;
+    }
+    return rects.map(({ left, top }) => ({ left, top }));
   }
 
   // 지도 위 '요약'에 띄울 대표 지표
@@ -412,6 +433,7 @@
     gibsUrl,
     validateMapConfig,
     screenPoint,
+    mapPanelPositions,
     mapSummary,
     MAP_HEADLINE
   };
