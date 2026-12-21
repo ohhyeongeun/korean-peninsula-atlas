@@ -290,3 +290,43 @@ test('mapSummary: 최신 연도에 그쪽 값이 없으면 그 전 연도 값을
   assert.equal(trade.year, 2024);
   assert.equal(trade.value, 13154);
 });
+
+test('GIBS 참조 오버레이만 명시적으로 투명 배경을 요청한다', () => {
+  const map = load('data/map.json');
+  const bbox = A.mapBbox(map.views[0], 960, 560);
+  for (const layer of map.referenceLayers) {
+    const url = new URL(A.gibsUrl(map.endpoint, layer, bbox, 960, 560, undefined, { transparent: true }));
+    assert.equal(url.searchParams.get('TRANSPARENT'), 'TRUE');
+    assert.equal(url.searchParams.get('FORMAT'), 'image/png');
+  }
+  for (const layer of map.layers) {
+    const url = new URL(A.gibsUrl(map.endpoint, layer, bbox, 960, 560, '2026-12-01'));
+    assert.equal(url.searchParams.has('TRANSPARENT'), false);
+  }
+});
+
+test('동북아 넓게: 겹치는 남북 패널에 화면 폭 양쪽의 공간을 할당한다', () => {
+  const map = load('data/map.json');
+  const view = map.views.find((v) => v.title === '동북아 넓게');
+  for (const [w, h] of [[960, 560], [320, 220]]) {
+    const bbox = A.mapBbox(view, w, h);
+    const pw = Math.min(230, (w - 20) / 2);
+    const ph = Math.min(220, h * 0.7);
+    const panels = map.regions.map((r) => ({
+      ...A.screenPoint(bbox, w, h, r.lon, r.lat), w: pw, h: ph
+    }));
+    const [south, north] = A.mapPanelPositions(w, h, panels);
+    assert.ok(north.left + pw + 8 <= south.left);
+    for (const { left, top } of [south, north]) {
+      assert.ok(left >= 6 && left + pw <= w - 6);
+      assert.ok(top >= 34 && top + ph <= h - 6);
+    }
+  }
+});
+
+test('겹치지 않는 두 패널은 지도상의 위치를 유지한다', () => {
+  assert.deepEqual(A.mapPanelPositions(960, 560, [
+    { x: 250, y: 190, w: 230, h: 100 },
+    { x: 650, y: 350, w: 230, h: 120 },
+  ]), [{ left: 135, top: 140 }, { left: 535, top: 290 }]);
+});

@@ -60,8 +60,9 @@
   nav.jump { display: flex; gap: 14px; font-size: .9rem; margin-top: 10px; }
   nav.jump a { color: var(--accent); }
   .map { position: relative; height: min(68vh, 560px); background: #0b1620; border: 1px solid var(--line); border-radius: 12px;
-    overflow: hidden; touch-action: none; cursor: grab; outline-offset: 2px; }
+    overflow: hidden; cursor: grab; outline-offset: 2px; }
   .map.drag { cursor: grabbing; }
+  .map-pan-surface { position: absolute; inset: 0; touch-action: none; }
   .map img { position: absolute; inset: 0; width: 100%; height: 100%; user-select: none; -webkit-user-drag: none;
     transform-origin: 50% 50%; pointer-events: none; }
   .map-msg { position: absolute; inset: auto 12px 12px 12px; background: rgba(10, 16, 24, .86); color: #e6edf3; border-radius: 8px;
@@ -72,12 +73,14 @@
   select, input[type="date"] { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: inherit; }
   button.zoom { width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: inherit; font-size: 1.1rem; cursor: pointer; }
   .map img.ref { pointer-events: none; }
-  .map-info { position: absolute; width: 230px; max-height: 70%; overflow: auto; background: rgba(10, 16, 24, .82); color: #e6edf3;
+  .map-info { position: absolute; box-sizing: border-box; width: min(230px, calc((100% - 20px) / 2));
+    max-height: min(70%, calc(100% - 40px)); overflow: auto; overscroll-behavior: contain; cursor: auto; background: rgba(10, 16, 24, .82); color: #e6edf3;
     border-radius: 10px; padding: 8px 10px; font-size: .8rem; line-height: 1.35; border-left: 4px solid; pointer-events: auto; }
   .map-info.s { border-color: #6aa1ff; } .map-info.n { border-color: #ff8a70; }
   .map-info h4 { margin: 0 0 4px; font-size: .92rem; }
-  .map-info dl { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; }
-  .map-info dt { color: #b7c3cf; } .map-info dd { margin: 0; text-align: right; font-weight: 600; white-space: nowrap; }
+  .map-info dl { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto); gap: 2px 8px; }
+  .map-info dt { color: #b7c3cf; } .map-info dd { margin: 0; text-align: right; font-weight: 600; }
+  .map-info dt, .map-info dd { overflow-wrap: anywhere; }
   .map-info small { color: #9aa7b4; font-weight: 400; }
   .map-legend { position: absolute; left: 12px; top: 10px; background: rgba(10, 16, 24, .7); color: #e6edf3; border-radius: 6px; padding: 2px 8px; font-size: .78rem; }
 </style>
@@ -117,9 +120,10 @@
       <select id="map-cat" aria-label="지도에 띄울 지표 분류"></select>
       <span id="map-refs" style="display:inline-flex;flex-wrap:wrap;gap:10px"></span>
     </div>
-    <div id="map" class="map" tabindex="0" role="img" aria-label="한반도 위성 영상. 끌어서 옮기고, 휠·+/− 버튼·키보드 화살표와 +/− 키로 움직입니다.">
+    <div id="map" class="map" tabindex="0" role="region" aria-label="한반도 위성 영상. 끌어서 옮기고, 휠·+/− 버튼·키보드 화살표와 +/− 키로 움직입니다.">
       <img id="map-img" alt="">
       <div id="map-refimgs"></div>
+      <div id="map-pan-surface" class="map-pan-surface" aria-hidden="true"></div>
       <div id="map-panels"></div>
       <div id="map-legend" class="map-legend" hidden></div>
       <div id="map-load" class="map-load" hidden>불러오는 중</div>
@@ -464,7 +468,7 @@
   }
 
   // WMS 1.3.0 + EPSG:4326 은 축 순서가 위도,경도라서 BBOX 를 남,서,북,동 순서로 쓴다.
-  function gibsUrl(endpoint, layer, bbox, width, height, date) {
+  function gibsUrl(endpoint, layer, bbox, width, height, date, { transparent = false } = {}) {
     const p = [
       ['SERVICE', 'WMS'], ['REQUEST', 'GetMap'], ['VERSION', '1.3.0'],
       ['LAYERS', layer.id], ['STYLES', ''], ['CRS', 'EPSG:4326'],
@@ -473,6 +477,7 @@
       ['FORMAT', layer.format || 'image/jpeg']
     ];
     if (layer.daily && date) p.push(['TIME', date]);
+    if (transparent) p.push(['TRANSPARENT', 'TRUE']);
     return endpoint + '?' + p.map((kv) => kv[0] + '=' + encodeURIComponent(kv[1])).join('&');
   }
 
@@ -482,6 +487,26 @@
       x: round((lon - bbox.west) / (bbox.east - bbox.west) * width, 2),
       y: round((bbox.north - lat) / (bbox.north - bbox.south) * height, 2)
     };
+  }
+
+  // Keep the two country panels near their anchors unless their measured rectangles collide.
+  function mapPanelPositions(width, height, panels) {
+    const margin = 6, header = 34, gap = 8;
+    const rects = panels.map(({ x, y, w, h }) => ({
+      left: Math.max(margin, Math.min(width - w - margin, Math.round(x - w / 2))),
+      top: Math.max(header, Math.min(height - h - margin, Math.round(y - h / 2))),
+      w, h, x
+    }));
+    const [a, b] = rects;
+    if (a && b &&
+        a.left < b.left + b.w + gap && b.left < a.left + a.w + gap &&
+        a.top < b.top + b.h + gap && b.top < a.top + a.h + gap) {
+      // CSS caps each panel at half the space left after the margins and gap.
+      const [left, right] = a.x <= b.x ? [a, b] : [b, a];
+      left.left = margin;
+      right.left = width - right.w - margin;
+    }
+    return rects.map(({ left, top }) => ({ left, top }));
   }
 
   // 지도 위 '요약'에 띄울 대표 지표
@@ -563,6 +588,7 @@
     gibsUrl,
     validateMapConfig,
     screenPoint,
+    mapPanelPositions,
     mapSummary,
     MAP_HEADLINE
   };
@@ -708,6 +734,7 @@
     if (!M) { document.getElementById('map-section').hidden = true; return; }
     const box = document.getElementById('map');
     const img = document.getElementById('map-img');
+    const panSurface = document.getElementById('map-pan-surface');
     const msg = document.getElementById('map-msg');
     const loading = document.getElementById('map-load');
     const layerSel = document.getElementById('map-layer');
@@ -749,7 +776,8 @@
           dd.appendChild(el('small', { text: '(' + x.year + (x.estimate ? ', 추정' : '') + ')' }));
           dl.appendChild(dd);
         });
-        const box = el('div', { class: 'map-info ' + (r.side === 'south' ? 's' : 'n') }, [el('h4', { text: r.title }), dl]);
+        const box = el('div', { class: 'map-info ' + (r.side === 'south' ? 's' : 'n'),
+          tabindex: '0', role: 'region', 'aria-label': r.title + ' 지표' }, [el('h4', { text: r.title }), dl]);
         panelsBox.appendChild(box);
         panels.push({ region: r, node: box });
       });
@@ -769,7 +797,7 @@
     });
 
     function size() {
-      const w = Math.max(320, box.clientWidth || 960), h = Math.max(240, box.clientHeight || 560);
+      const w = box.clientWidth || 960, h = box.clientHeight || 560;
       const dpr = Math.min(2, (typeof window.devicePixelRatio === 'number' && window.devicePixelRatio) || 1);
       const scale = Math.min(dpr, 2400 / w);
       return { w, h, pw: Math.round(w * scale), ph: Math.round(h * scale) };
@@ -780,15 +808,15 @@
       refs.forEach((r) => { r.img.style.transform = t; });
       if (!st.shown) return;
       const z = size();
-      panels.forEach((p) => {
+      const positions = A.mapPanelPositions(z.w, z.h, panels.map((p) => {
         const pt = A.screenPoint(st.shown, z.w, z.h, p.region.lon, p.region.lat);
         const x = z.w / 2 + (pt.x - z.w / 2) * st.k + st.dx;
         const y = z.h / 2 + (pt.y - z.h / 2) * st.k + st.dy;
-        const pw = 230, ph = Math.min(z.h * 0.7, (p.node.offsetHeight || 180));
-        const left = Math.max(6, Math.min(z.w - pw - 6, x - pw / 2));
-        const top = Math.max(34, Math.min(z.h - ph - 6, y - ph / 2));
-        p.node.style.left = left.toFixed(0) + 'px';
-        p.node.style.top = top.toFixed(0) + 'px';
+        return { x, y, w: p.node.getBoundingClientRect().width, h: p.node.offsetHeight };
+      }));
+      panels.forEach((p, i) => {
+        p.node.style.left = positions[i].left + 'px';
+        p.node.style.top = positions[i].top + 'px';
       });
     }
     function showMsg(nodes) { msg.textContent = ''; nodes.forEach((n) => msg.appendChild(n)); msg.hidden = false; }
@@ -800,9 +828,9 @@
       st.view.lat = (bbox.south + bbox.north) / 2;
       const url = A.gibsUrl(M.endpoint, st.layer, bbox, z.pw, z.ph, st.date);
       st.pending = bbox;
-      if (!st.shown) st.shown = bbox;
+      if (!st.shown) { st.shown = bbox; paint(); }
       refs.forEach((r) => {
-        if (r.cb.checked) r.img.setAttribute('src', A.gibsUrl(M.endpoint, r.layer, bbox, z.pw, z.ph, st.date));
+        if (r.cb.checked) r.img.setAttribute('src', A.gibsUrl(M.endpoint, r.layer, bbox, z.pw, z.ph, st.date, { transparent: true }));
       });
       if (img.getAttribute('src') === url) { st.shown = bbox; st.dx = st.dy = 0; st.k = 1; paint(); return; }
       loading.hidden = false;
@@ -828,7 +856,8 @@
       st.view.lon -= dxPx * deg; st.view.lat += dyPx * deg;
     }
     let drag = null;
-    box.addEventListener('pointerdown', (e) => {
+    panSurface.addEventListener('pointerdown', (e) => {
+      if (!e.isPrimary || e.button !== 0) return;
       drag = { x: e.clientX, y: e.clientY, dx0: st.dx, dy0: st.dy };
       box.classList.add('drag');
       if (box.setPointerCapture) box.setPointerCapture(e.pointerId);
@@ -846,8 +875,13 @@
     }
     box.addEventListener('pointerup', endDrag);
     box.addEventListener('pointercancel', endDrag);
-    box.addEventListener('wheel', (e) => { e.preventDefault(); zoom(e.deltaY < 0 ? 1.25 : 0.8); }, { passive: false });
+    box.addEventListener('wheel', (e) => {
+      if (e.target.closest('.map-info')) return;
+      e.preventDefault();
+      zoom(e.deltaY < 0 ? 1.25 : 0.8);
+    }, { passive: false });
     box.addEventListener('keydown', (e) => {
+      if (e.target !== box) return;
       const step = 80;
       const keys = { ArrowLeft: [step, 0], ArrowRight: [-step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] };
       if (keys[e.key]) { e.preventDefault(); st.dx += keys[e.key][0]; st.dy += keys[e.key][1]; paint(); pan(keys[e.key][0], keys[e.key][1]); clearTimeout(st.timer); st.timer = setTimeout(load, 250); }
