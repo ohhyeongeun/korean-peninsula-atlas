@@ -1,0 +1,157 @@
+{
+  "$comment": "자동 생성 파일. 손으로 고치지 말고 scripts/fetch-worldbank.mjs 를 다시 돌린다.",
+  "source": "worldbank-wdi",
+  "fetchedAt": "2026-12-26",
+  "indicators": [
+    {
+      "code": "SP.POP.TOTL",
+      "label": "인구",
+      "unit": "명",
+      "category": "인구·사회",
+      "south": {
+        "value": 51684564,
+        "year": 2025
+      },
+      "north": {
+        "value": 26571036,
+        "year": 2025
+      },
+      "url": "https://data.worldbank.org/indicator/SP.POP.TOTL"
+    },
+    {
+      "code": "SP.DYN.LE00.IN",
+      "label": "기대수명(전체)",
+      "unit": "세",
+      "category": "인구·사회",
+      "south": {
+        "value": 83.6292682926829,
+        "year": 2024
+      },
+      "north": {
+        "value": 73.743,
+        "year": 2024
+      },
+      "url": "https://data.worldbank.org/indicator/SP.DYN.LE00.IN"
+    },
+    {
+      "code": "SP.DYN.TFRT.IN",
+      "label": "합계출산율",
+      "unit": "명",
+      "category": "인구·사회",
+      "south": {
+        "value": 0.748,
+        "year": 2024
+      },
+      "north": {
+        "value": 1.784,
+        "year": 2024
+      },
+      "url": "https://data.worldbank.org/indicator/SP.DYN.TFRT.IN"
+    },
+    {
+      "code": "SP.DYN.IMRT.IN",
+      "label": "영아사망률(출생 1,000명당)",
+      "unit": "명",
+      "category": "인구·사회",
+      "south": {
+        "value": 2.3,
+        "year": 2024
+      },
+      "north": {
+        "value": 13.3,
+        "year": 2024
+      },
+      "url": "https://data.worldbank.org/indicator/SP.DYN.IMRT.IN"
+    },
+    {
+      "code": "SP.URB.TOTL.IN.ZS",
+      "label": "도시 인구 비중",
+      "unit": "%",
+      "category": "인구·사회",
+      "south": {
+        "value": 81.1740263306674,
+        "year": 2025
+      },
+      "north": {
+        "value": 64.1897858311258,
+        "year": 2025
+      },
+      "url": "https://data.worldbank.org/indicator/SP.URB.TOTL.IN.ZS"
+    },
+    {
+      "code": "AG.SRF.TOTL.K2",
+      "label": "표면적",
+      "unit": "㎢",
+      "category": "국토·환경",
+      "south": {
+        "value": 100460,
+        "year": 2024
+      },
+      "north": {
+        "value": 120540,
+        "year": 2024
+      },
+      "url": "https://data.worldbank.org/indicator/AG.SRF.TOTL.K2"
+    },
+    {
+      "code": "AG.LND.FRST.ZS",
+      "label": "산림 비중",
+      "unit": "%",
+      "category": "국토·환경",
+      "south": {
+        "value": 64.3739754098361,
+        "year": 2024
+      },
+      "north": {
+        "value": 64.0857902167594,
+        "year": 2024
+      },
+      "url": "https://data.worldbank.org/indicator/AG.LND.FRST.ZS"
+    },
+    {
+      "code": "EG.ELC.ACCS.ZS",
+      "label": "전기 이용 인구 비중",
+      "unit": "%",
+      "category": "국토·환경",
+      "south": {
+        "value": 100,
+        "year": 2024
+      },
+      "north": {
+        "value": 61.4,
+        "year": 2024
+      },
+      "url": "https://data.worldbank.org/indicator/EG.ELC.ACCS.ZS"
+    },
+    {
+      "code": "IT.CEL.SETS.P2",
+      "label": "이동전화 가입(100명당)",
+      "unit": "건",
+      "category": "통신",
+      "south": {
+        "value": 180.722206806201,
+        "year": 2025
+      },
+      "north": {
+        "value": 24.131104117936,
+        "year": 2022
+      },
+      "url": "https://data.worldbank.org/indicator/IT.CEL.SETS.P2"
+    },
+    {
+      "code": "IT.NET.USER.ZS",
+      "label": "인터넷 이용 인구 비중",
+      "unit": "%",
+      "category": "통신",
+      "south": {
+        "value": 96.09182149,
+        "year": 2025
+      },
+      "north": {
+        "value": 0,
+        "year": 2004
+      },
+      "url": "https://data.worldbank.org/indicator/IT.NET.USER.ZS"
+    }
+  ]
+}
